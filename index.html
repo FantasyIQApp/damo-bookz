@@ -755,11 +755,13 @@ function toggleSel(key){
   if(slip.legs.length>=12){toast('Bet slip full','Max 12 picks','info');return}
   const inf=legInfo(g,mkt,side,q);
   slip.legs.push({key,gid,mkt,side,am:q.am,line:q.line,label:inf.label,sub:inf.sub,mu:inf.mu,sp:g.sp,start:g.start});
-  if(slip.legs.length>1&&parlayOK())slip.mode='parlay'}
- slip.err='';slip.state='';if(!slip.legs.length)slip.mode='single';if(slip.mode==='parlay'&&!parlayOK())slip.mode='single';
+}
+ slip.err='';slip.state='';slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';
  renderSlip();patch();
 }
-function parlayOK(){if(slip.legs.length<2)return false;return new Set(slip.legs.map(l=>l.gid)).size===slip.legs.length}
+function legGroup(l){if(l.mkt==='pp'){const q=propParse(l.side);return l.gid+'|pp|'+q.key+'|'+q.pk}return l.gid+'|'+l.mkt}
+function parlayOK(){if(slip.legs.length<2)return false;return new Set(slip.legs.map(legGroup)).size===slip.legs.length}
+function isSGP(){return new Set(slip.legs.map(l=>l.gid)).size<slip.legs.length}
 const slipQ=l=>quote(getG(l.gid),l.mkt,l.side);
 function legChanged(l){const q=slipQ(l);if(q.off)return'off';if(q.sus)return'sus';if(q.am!==l.am||(q.line!==undefined&&q.line!==l.line))return'chg';return''}
 const parlayDec=()=>slip.legs.reduce((m,l)=>m*dec(l.am),1);
@@ -776,10 +778,10 @@ function renderSlip(){
  const legs=slip.legs.map(l=>`<div class="leg"><div class="l1"><b>${esc(l.label)}</b><span class="od" data-sb="od|${ek(l.key)}">${fA(l.am)}</span></div><div class="l2">${esc(l.sub)} · ${esc(l.mu)}</div><div class="warn" data-sb="w|${ek(l.key)}"></div>
   ${slip.mode==='single'?`<div class="stk"><label><span>$</span><input inputmode="decimal" placeholder="Wager" data-stake="${ek(l.key)}" value="${esc(slip.stakes[l.key]||'')}" aria-label="Wager"></label><div class="tw">To win<b data-sb="tw|${ek(l.key)}">$0.00</b></div></div>`:''}
   <button class="rm" data-act="rm" data-key="${ek(l.key)}" aria-label="Remove pick">${X}</button></div>`).join('');
- const par=slip.mode==='parlay'?`<div class="pbox"><div class="row"><span>${n}-leg parlay</span><b data-sb="pod">${fA(decToAm(parlayDec()))}</b></div><div class="stk"><label><span>$</span><input inputmode="decimal" placeholder="Wager" data-pstake="1" value="${esc(slip.pstake)}" aria-label="Parlay wager"></label><div class="tw">To win<b data-sb="ptw">$0.00</b></div></div></div>`:'';
+ const par=slip.mode==='parlay'?`<div class="pbox"><div class="row"><span>${n}-leg ${isSGP()?'same game parlay':'parlay'}</span><b data-sb="pod">${fA(decToAm(parlayDec()))}</b></div><div class="stk"><label><span>$</span><input inputmode="decimal" placeholder="Wager" data-pstake="1" value="${esc(slip.pstake)}" aria-label="Parlay wager"></label><div class="tw">To win<b data-sb="ptw">$0.00</b></div></div></div>`:'';
  el.innerHTML=`<div class="sh"><h3>Bet slip<i>${n}</i></h3><button class="xbtn" data-act="clear" aria-label="Clear bet slip"><svg width="18" height="18" viewBox="0 0 24 24"><path fill="currentColor" d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg></button><button class="xbtn" data-act="closeslip" aria-label="Close bet slip">${X}</button></div>
  <div class="stabs"><button data-act="mode" data-m="single" data-s="${slip.mode==='single'?'on':''}">Straight${n>1?'s':''}</button><button data-act="mode" data-m="parlay" data-s="${slip.mode==='parlay'?'on':''}" ${pok?'':'disabled'}>Parlay</button></div>
- <div class="sbody">${legs}${par}<div class="quick">${[10,25,100,500,1000].map(v=>`<button data-act="q" data-v="${v}">+${v>=1000?'1K':v}</button>`).join('')}</div>${!pok&&n>1?'<div class="ufm">Parlays need one pick per game.</div>':''}</div>
+ <div class="sbody">${legs}${par}<div class="quick">${[10,25,100,500,1000].map(v=>`<button data-act="q" data-v="${v}">+${v>=1000?'1K':v}</button>`).join('')}</div>${!pok&&n>1?'<div class="ufm">Can\'t parlay two picks on the same bet (like both sides, or the same player stat twice).</div>':''}</div>
  <div class="sfoot"><div class="row"><span>Total wager</span><b data-sb="tst">$0.00</b></div><div class="row"><span>Total payout</span><b data-sb="tpay" style="color:var(--g)">$0.00</b></div><button class="place" id="place" data-act="place"></button><div class="serr" id="serr">${esc(slip.err)}</div>
  <div class="opt"><span>When odds change</span><select data-set="odds" aria-label="When odds change"><option value="ask"${S.set.odds==='ask'?' selected':''}>Ask me</option><option value="better"${S.set.odds==='better'?' selected':''}>Accept better odds</option><option value="any"${S.set.odds==='any'?' selected':''}>Accept any odds</option></select></div></div>`;
  patchSlip();
@@ -817,7 +819,7 @@ async function place(){
  if(T.st>S.balance+1e-9){slip.err='Wager is more than your balance.';renderSlip();return}
  const singles=slip.mode==='single'?slip.legs.filter(l=>num(slip.stakes[l.key]||'')>0):[];
  if(slip.mode==='single'){for(const l of singles){const v=num(slip.stakes[l.key]);if(v<1){slip.err='Minimum wager is $1.';renderSlip();return}if(v>MAX_BET){slip.err='Max wager is '+money0(MAX_BET)+' per bet.';renderSlip();return}}}
- else{if(T.st<1){slip.err='Minimum wager is $1.';renderSlip();return}if(T.st>MAX_BET){slip.err='Max wager is '+money0(MAX_BET)+' per bet.';renderSlip();return}if(!parlayOK()){slip.err='Parlays need one pick per game.';renderSlip();return}}
+ else{if(T.st<1){slip.err='Minimum wager is $1.';renderSlip();return}if(T.st>MAX_BET){slip.err='Max wager is '+money0(MAX_BET)+' per bet.';renderSlip();return}if(!parlayOK()){slip.err='Can\'t parlay two picks on the same bet.';renderSlip();return}}
  const inv=slip.mode==='parlay'?slip.legs.slice():singles;
  if(inv.some(l=>{const g=getG(l.gid);return g&&g.state==='in'})){
   slip.state='wait';patchSlip();await new Promise(r=>setTimeout(r,2500));slip.state='';
@@ -1028,7 +1030,7 @@ function render(){
  patch();paintBal();
 }
 function refresh(){if(settle(false))paintBal();if(sigOf()!==lastSig)render();else patch();patchSlip();
- const b=slip.legs.length;slip.legs=slip.legs.filter(l=>{const g=getG(l.gid);return g&&g.state!=='post'});if(slip.legs.length!==b){if(!parlayOK())slip.mode='single';renderSlip()}}
+ const b=slip.legs.length;slip.legs=slip.legs.filter(l=>{const g=getG(l.gid);return g&&g.state!=='post'});if(slip.legs.length!==b){slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';renderSlip()}}
 function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';const ok=['home','live','bets','account',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='all'}route=nr;slip.open=false;renderSlip();render();window.scrollTo(0,0);if(route.startsWith('g-'))pollDetail(true)}
 
 /* ============ scheduler ============ */
