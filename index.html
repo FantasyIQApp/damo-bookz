@@ -33,7 +33,9 @@ button{cursor:pointer;border:0;background:none}
 <body>
 
 <style>
-.top{position:sticky;top:0;z-index:30;background:#000;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top{position:relative;z-index:30;background:#000;padding-top:env(safe-area-inset-top);transition:opacity .2s}
+body:not([data-route=home]) .top{display:none}
+body:not([data-route=home]) .wrap{padding-top:env(safe-area-inset-top)}
 .top .in{max-width:1480px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
 .logo{display:flex;align-items:center;gap:9px;font:italic 800 20px/1 var(--sans);letter-spacing:-.03em;white-space:nowrap}.logo em{margin-left:4px}
 .logo svg{flex:none}
@@ -53,21 +55,18 @@ button{cursor:pointer;border:0;background:none}
 </style>
 <header class="top"><div class="in">
   <a class="logo" href="#home" aria-label="Damo Bookz home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#53d337"/><path fill="#000" fill-rule="evenodd" d="M8 6.5h7a8.5 8.5 0 0 1 0 17H8zm3.8 3.6v9.8h3a4.9 4.9 0 0 0 0-9.8z"/><path d="M19.5 22.5 24 7.5" stroke="#53d337" stroke-width="2.4"/></svg><span>DAMO<em>BOOKZ</em></span></a>
-  <nav class="tnav" aria-label="Main">
-    <a href="#home" data-r="home">Home</a><a href="#live" data-r="live">Live</a><a href="#bets" data-r="bets">My Bets</a><a href="#account" data-r="account">Account</a>
-  </nav>
   <span class="sp"></span>
   <span class="pm">PLAY MONEY</span>
-  <a class="bal" href="#account"><small>Play balance</small><b id="bal">$20,000.00</b></a><a class="av" id="hav" href="#account" aria-label="Account"></a>
 </div></header>
 
 <style>
-.wrap{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 16px 150px}
-@media(min-width:768px){.wrap{padding:0 24px 110px}}
-@media(min-width:1024px){.wrap{grid-template-columns:minmax(0,1fr) 340px;padding-bottom:40px}}
+.wrap{max-width:1480px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:0 16px 170px}
+@media(min-width:768px){.wrap{padding:0 24px 170px}}
+@media(min-width:1024px){.wrap{grid-template-columns:minmax(0,1fr) 340px}}
+@media(min-width:1280px){.wrap{padding-bottom:90px}}
 @media(min-width:1280px){.wrap{grid-template-columns:210px minmax(0,1fr) 350px}}
 .side{display:none}
-@media(min-width:1280px){.side{display:block;position:sticky;top:64px;align-self:start;padding-top:16px}}
+@media(min-width:1280px){.side{display:block;position:sticky;top:12px;align-self:start;padding-top:16px}}
 .side h4{margin:0 0 6px;font:700 12px/1 var(--sans);color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
 .side a{display:flex;align-items:center;gap:10px;padding:10px 10px;border-radius:8px;font-weight:600}
 .side a:hover{background:var(--pan)}
@@ -76,8 +75,9 @@ button{cursor:pointer;border:0;background:none}
 .side a i{font-style:normal;font-size:12px;font-weight:700;color:#000;background:var(--red);border-radius:10px;padding:1px 7px}
 .side a i:empty{display:none}
 .ico{width:22px;height:22px;flex:none;color:var(--g)}
-main{padding-top:12px}
-.pills{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+main{padding-top:0}
+.pills{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 10px;margin:0 -16px 8px;scrollbar-width:none;position:sticky;top:0;z-index:25;background:rgba(12,13,13,.72);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%)}
+@media(min-width:768px){.pills{margin:0 -24px 8px;padding:10px 24px}}
 .pills::-webkit-scrollbar{display:none}
 .pills a{flex:none;display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:20px;background:var(--pan2);font-weight:600;font-size:14px;min-height:40px;border:1px solid var(--line)}
 .pills a[data-s=on]{background:#fff;color:#000;border-color:#fff}
@@ -107,7 +107,7 @@ main{padding-top:12px}
 </main>
 
 <style>
-.slip{position:sticky;top:64px;align-self:start;margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:calc(100vh - 80px)}
+.slip{position:sticky;top:12px;align-self:start;margin-top:12px;background:var(--pan);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:calc(100vh - 80px)}
 .slip .sh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .slip .sh h3{margin:0;font:700 17px/1 var(--sans);flex:1}
 .slip .sh h3 i{font-style:normal;background:var(--g);color:#000;border-radius:10px;font-size:13px;padding:1px 8px;margin-left:6px;vertical-align:2px}
@@ -125,7 +125,8 @@ main{padding-top:12px}
 .leg .od s{color:var(--mute);font-weight:600;margin-right:4px}
 .leg .od[data-s=up]{color:var(--g)}.leg .od[data-s=dn]{color:var(--red)}
 .leg .l2{font-size:13px;color:var(--mute);margin-top:2px;padding-right:28px}
-.leg .rm{position:absolute;right:6px;bottom:6px;width:32px;height:32px;border-radius:6px;color:var(--mute);display:grid;place-items:center}
+.leg .l1{padding-right:30px}
+.leg .rm{position:absolute;right:4px;top:5px;width:32px;height:32px;border-radius:6px;color:var(--mute);display:grid;place-items:center}
 .leg .rm:hover{color:#fff;background:var(--pan3)}
 .leg .warn{font-size:12px;font-weight:700;color:var(--or);margin-top:4px}
 .leg .warn:empty{display:none}
@@ -157,32 +158,43 @@ main{padding-top:12px}
 .empty b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);margin-top:8px}
 .opt select{background:var(--pan2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:13px}
+.dock{position:fixed;right:14px;left:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;display:flex;justify-content:flex-end;align-items:center;gap:8px;pointer-events:none;max-width:560px;margin:0 auto}
+.dock>*{pointer-events:auto}
+@media(min-width:1280px){.dock{bottom:20px;left:auto;right:auto;margin:0;left:max(16px,calc(50% - 724px))}}
+.balp{display:flex;align-items:center;gap:8px;padding:0 8px 0 18px;height:50px;border-radius:26px;background:var(--g);color:#000;box-shadow:0 8px 26px rgba(0,0,0,.5);font:700 18px/1 var(--sans);letter-spacing:-.01em}
+.balp .coin{width:34px;height:34px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
+.balp b[data-s=up]{animation:pulse .9s}
 .fab{display:none}
 @media(max-width:1023px){
   .slip{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:min(560px,100%);z-index:60;border-radius:16px 16px 0 0;max-height:86vh;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 40px #000}
   .slip[data-s=open]{transform:none}
-  .fab{display:flex;position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:50;align-items:center;gap:10px;background:var(--g);color:#000;border-radius:12px;padding:0 16px;font:700 16px/1 var(--sans);box-shadow:0 8px 28px #000c;min-height:52px;max-width:560px;margin:0 auto}
-  .fab span{margin-left:auto;font-weight:600;font-size:14px}
+  .fab{display:flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 8px;border-radius:26px;background:#fff;color:#000;font:700 16px/1 var(--sans);box-shadow:0 8px 26px rgba(0,0,0,.5);margin-right:auto}
+  .fab span{display:none}
   .fab[data-s=none]{display:none}
-  .fab i{font-style:normal;background:#000;color:var(--g);border-radius:8px;min-width:26px;text-align:center;padding:4px 7px;font-size:14px}
+  .fab i{font-style:normal;background:#000;color:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:15px}
   .scrim{position:fixed;inset:0;background:#000a;z-index:55}
 }
 </style>
 <aside class="slip" id="slip" aria-label="Bet slip"></aside>
 </div>
-<button class="fab" id="fab" data-s="none" data-act="openslip"><i id="fabn">0</i>Bet slip<span id="fabp"></span></button>
+<div class="dock"><button class="fab" id="fab" data-s="none" data-act="openslip"><i id="fabn">0</i>Bet slip<span id="fabp"></span></button><a class="balp" href="#account" aria-label="Balance"><b id="bal">$20,000.00</b><span class="coin">$</span></a></div>
 <div class="scrim" id="scrim" hidden data-act="closeslip"></div>
 
 <style>
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#000;border-top:1px solid var(--line);display:none;padding-bottom:env(safe-area-inset-bottom)}
-@media(max-width:767px){.tabbar{display:flex}}
-@media(min-width:768px) and (max-width:1023px){.fab{bottom:16px!important}}
-.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 9px;font-size:11px;font-weight:600;color:var(--mute);position:relative}
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;z-index:40;display:none;gap:2px;padding:6px;border-radius:32px;background:rgba(44,46,49,.5);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
+@media(max-width:1279px){.tabbar{display:flex}}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;font-size:11.5px;font-weight:600;color:#c9cdd1;position:relative;border-radius:26px;transition:background .2s,color .2s}
 .tabbar a svg{width:22px;height:22px}
-.tabbar a[data-s=on]{color:var(--g)}
+.tabbar a[data-s=on]{color:var(--g);background:rgba(255,255,255,.09)}
+.navav{width:24px;height:24px;border-radius:50%;border:2px solid currentColor;display:grid;place-items:center;background:center/cover no-repeat;overflow:hidden;color:#c9cdd1}
+.navav svg{width:15px!important;height:15px!important;margin-top:3px}
+.tabbar a[data-s=on] .navav{border-color:var(--g);color:#c9cdd1}
+.tabbar a[data-s=on] .navav.ph{color:inherit}
+.tabbar a .navav.ph{border-color:#6b7075}
+.tabbar a[data-s=on] .navav.ph{border-color:var(--g)}
 .tabbar a i{position:absolute;top:4px;left:calc(50% + 6px);font-style:normal;font-size:10px;font-weight:700;background:var(--red);color:#fff;border-radius:8px;padding:0 5px}
 .tabbar a i:empty{display:none}
-#toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);width:max-content;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}
+#toasts{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;z-index:90;display:flex;flex-direction:column;gap:8px;max-width:min(360px,calc(100vw - 32px))}
 .toast{background:var(--pan2);border:1px solid var(--line);border-left:4px solid var(--g);border-radius:10px;padding:10px 14px;box-shadow:0 8px 30px #000c;animation:tin .25s;font-size:14px}
 .toast b{display:block;font-size:15px}
 .toast[data-s=loss]{border-left-color:var(--red)}
@@ -208,7 +220,7 @@ main{padding-top:12px}
   <a href="#home" data-r="home"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 3 10v11h6v-6h6v6h6V10z"/></svg>Home</a>
   <a href="#live" data-r="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/></svg>Live<i data-b="cnt|all"></i></a>
   <a href="#bets" data-r="bets"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg>My Bets<i data-b="cnt|open"></i></a>
-  <a href="#account" data-r="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21c0-5 4-7 8-7s8 2 8 7z"/></svg>Account</a>
+  <a href="#account" data-r="account"><span class="navav" id="navav"></span>Account</a>
 </nav>
 <div id="toasts" aria-live="polite"></div>
 <div class="modal" id="modal" hidden></div>
@@ -243,7 +255,7 @@ h2.sec a{margin-left:auto;font:600 14px/1 var(--sans);color:var(--g);padding:8px
 .ob i{font-style:normal;font-size:14px;font-weight:700;color:#fff;line-height:1.1}
 .ob i:empty{display:none}
 .ob b{font-weight:700;font-size:14px;color:var(--g);line-height:1.1}
-.ob[data-s=on]{background:var(--g);border-color:var(--g)}
+.ob[data-s=on],.ob[data-s=on]:hover:not(:disabled){background:var(--g);border-color:var(--g)}
 .ob[data-s=on] i,.ob[data-s=on] b{color:#000}
 .ob[data-s=sus],.ob[data-s=off]{background:#1d1f20;cursor:not-allowed}
 .ob[data-s=sus] b,.ob[data-s=off] b{color:var(--mute)}
@@ -488,6 +500,34 @@ table.bx td:first-child,table.bx th:first-child{text-align:left;max-width:150px;
 .btabs button i{font-style:normal;margin-left:4px;color:var(--mute);font-weight:600}
 .btabs button[data-s=on] i{color:#555}
 </style>
+<style>
+.pcat{display:flex;gap:8px;overflow-x:auto;margin:2px 0 16px}
+.pcat button{flex:none;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;min-height:44px;color:#e6e8ea}
+.pcat button[data-s=on]{border-color:var(--g);color:var(--g);background:rgba(83,211,55,.1)}
+.psec{margin-bottom:18px}
+.psec .shd{display:flex;align-items:center;gap:10px;padding:6px 0 10px;width:100%;text-align:left}
+.psec .shd b{flex:1;font-size:18px;font-weight:700}
+.psec .shd svg{transition:transform .2s;color:#cfd3d6}
+.psec[data-c] .shd svg{transform:rotate(180deg)}
+.psec[data-c] .pbody{display:none}
+.ptip{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;color:#cfd3d6;margin-bottom:12px}
+.ptip i{flex:none;width:18px;height:18px;border-radius:50%;background:var(--g);color:#000;font:800 12px/18px var(--sans);text-align:center;font-style:normal;margin-top:1px}
+.phd,.prw{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,96px) minmax(0,96px);gap:6px;align-items:center}
+.phd.one,.prw.one{grid-template-columns:minmax(0,1fr) 40px minmax(0,110px)}
+.phd span{font-size:11.5px;font-weight:700;letter-spacing:.12em;color:var(--mute);text-align:center;padding-bottom:6px}
+.prw{padding:6px 0;border-top:1px solid #1f2123}
+.prw .pl{display:flex;align-items:center;gap:10px;min-width:0}
+.prw .pn{min-width:0;line-height:1.2}
+.prw .pn b{display:block;font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prw .pn small{display:block;font-size:12px;color:var(--mute)}
+.prw .cur{height:32px;border-radius:7px;background:#232527;display:grid;place-items:center;font-weight:700;font-size:14px}
+.prw .cur[data-s=hot]{background:rgba(83,211,55,.18);color:var(--g)}
+.prw .ob{min-height:56px;border-radius:10px}
+.jer{position:relative;width:44px;height:44px;flex:none}
+.jer svg{width:44px;height:44px;display:block}
+.jer img{position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
+@media(max-width:420px){.phd,.prw{grid-template-columns:minmax(0,1fr) 34px minmax(0,82px) minmax(0,82px);gap:5px}.prw .pn b{font-size:14.5px}.jer,.jer svg{width:38px;height:38px}}
+</style>
 <script>
 {
 /* ============ config ============ */
@@ -529,7 +569,7 @@ function badge(t,s){
  if(t&&okUrl(t.logo)){const dark=t.logo.replace('/500/','/500-dark/');return`<span class="tb img${s?' s':''}"><img src="${esc(dark)}" data-fb="${esc(t.logo)}" alt="${esc(t.ab||'')}" loading="lazy"></span>`}
  const c=(t&&t.color)||'#333';return`<span class="tb${s?' s':''}" style="background:${esc(c)};color:${lum(c)>.55?'#111':'#fff'}">${esc((t&&t.ab)||'?')}</span>`;
 }
-document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb')}else{const sp=im.parentElement;if(sp){sp.classList.remove('img');sp.style.background='#333';sp.style.color='#fff';sp.textContent=im.alt||'?'}}},true);
+document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')return;if(im.dataset.fb){im.src=im.dataset.fb;im.removeAttribute('data-fb')}else if(im.closest('.jer')){im.remove()}else{const sp=im.parentElement;if(sp){sp.classList.remove('img');sp.style.background='#333';sp.style.color='#fff';sp.textContent=im.alt||'?'}}},true);
 
 /* ============ persistence ============ */
 const LSK='damobookz.v2';
@@ -983,13 +1023,32 @@ function vGame(gid){
  const tabs=`<div class="dtabs"><button data-act="dtab" data-t="lines" data-s="${detTab==='lines'?'on':''}">Game lines</button>${PROPMK[g.sp]?`<button data-act="dtab" data-t="props" data-s="${detTab==='props'?'on':''}">Player props</button>`:''}<button data-act="dtab" data-t="stats" data-s="${detTab==='stats'?'on':''}">Box score</button></div>`;
  let main='';
  if(detTab==='lines')main=`<div class="box"><h3>Game lines<small data-b="src|${g.gid}"></small></h3><div class="mk"><span></span><span class="h">Spread</span><span class="h">Total</span><span class="h">Money</span><span class="n">${badge(g.a,1)}<span>${esc(g.a.ab)}</span></span>${ob(g.gid,'sp','a')}${ob(g.gid,'tot','o')}${ob(g.gid,'ml','a')}<span class="n">${badge(g.h,1)}<span>${esc(g.h.ab)}</span></span>${ob(g.gid,'sp','h')}${ob(g.gid,'tot','u')}${ob(g.gid,'ml','h')}</div></div>`;
- else if(detTab==='props')main=`<div class="box"><h3>Player props<small data-b="psrc|${g.gid}"></small></h3><div data-bh="props|${g.gid}"></div></div>`;
+ else if(detTab==='props')main=`<div class="ufm" style="text-align:right;margin:-4px 0 6px" data-b="psrc|${g.gid}"></div><div data-bh="props|${g.gid}"></div>`;
  else main=`<div class="box"><h3>Box score</h3><div class="scroll" data-bh="box|${g.gid}"></div></div>`;
  const trk=`<div class="box"><h3>${g.sp==='nba'?'Last play':'Live field'}<small data-b="dsit|${g.gid}"></small></h3><div data-bh="trk|${g.gid}"></div></div>`;
  const wp=`<div class="box"><h3>Win probability<small>ESPN</small></h3><div data-bh="wp|${g.gid}"></div></div>`;
  const ls=`<div class="box"><h3>Scoring by period</h3><div class="scroll" data-bh="ls|${g.gid}"></div></div>`;
  const fd=`<div class="box"><h3>Play-by-play</h3><ul class="feed" data-bh="feed|${g.gid}"></ul></div>`;
+ if(detTab==='props')return back+banner()+sb+tabs+`<div style="margin-top:14px">${main}</div><div class="dg"><div style="display:flex;flex-direction:column;gap:14px">${trk}${wp}</div><div style="display:flex;flex-direction:column;gap:14px">${ls}${fd}</div></div>`+note();
  return back+banner()+sb+tabs+`<div class="dg"><div style="display:flex;flex-direction:column;gap:14px">${main}</div><div style="display:flex;flex-direction:column;gap:14px">${trk}${wp}${ls}${fd}</div></div>`+note();
+}
+const PROPCAT={
+ nfl:[['td','Touchdowns',['player_anytime_td']],['pass','Passing',['player_pass_yds','player_pass_tds','player_pass_completions']],['rush','Rushing',['player_rush_yds','player_rush_attempts']],['rec','Receiving',['player_reception_yds','player_receptions','player_rush_reception_yds']]],
+ nba:[['pts','Points',['player_points']],['reb','Rebounds',['player_rebounds']],['ast','Assists',['player_assists']],['3pm','Threes',['player_threes']],['pra','Combos',['player_points_rebounds_assists']]]};
+PROPCAT.cfb=PROPCAT.nfl;
+const ROS=new Map();const propCol=new Set();
+async function loadRoster(g){
+ for(const t of [g.h,g.a]){if(!t.id||ROS.has(t.id))continue;ROS.set(t.id,new Map());
+  try{const r=await getJSON(ESPN+SP[g.sp].espn+'/teams/'+t.id+'/roster');const m=new Map();const add=a=>{if(a&&a.displayName)m.set(nrm(a.displayName),{jersey:a.jersey||'',pos:(a.position&&a.position.abbreviation)||''})};
+   for(const x of r.athletes||[]){if(Array.isArray(x.items))x.items.forEach(add);else add(x)}ROS.set(t.id,m)}catch(e){ROS.delete(t.id)}}
+}
+function pMeta(g,pl){const k=nrm(pl.name);for(const t of [g.a,g.h]){const m=ROS.get(t.id);const v=m&&m.get(k);if(v)return{t,jersey:v.jersey,pos:v.pos}}
+ const pt=nrm(pl.team);const t=pt?[g.a,g.h].find(x=>pt===nrm(x.ab)||pt===nrm(x.name)||pt===nrm(x.nick)||nrm(x.name).endsWith(pt)):null;return{t:t||null,jersey:'',pos:''}}
+function jerseyH(g,meta){
+ const t=meta.t,c=t?t.color:'#3a3d40',tc=lum(c)>.55?'#111':'#fff',num=esc(meta.jersey||'');
+ const shape=g.sp==='nba'?'M14 4h6q4 7 8 0h6q0 9 6 13v24H8V17q6-4 6-13z':'M15 5l6-2q3 4 6 0l6 2 10 7-4 9-5-3v23H14V18l-5 3-4-9z';
+ const sleeve=g.sp==='nba'?'':`<path d="M15 5 5 12l4 9 5-3M33 5l10 7-4 9-5-3" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1.2"/>`;
+ return`<span class="jer"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="${shape}" fill="${esc(c)}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>${sleeve}${num?`<text x="24" y="${g.sp==='nba'?32:31}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="${num.length>1?14:16}" fill="${tc}">${num}</text>`:''}</svg>${t&&okUrl(t.logo)?`<img src="${esc(t.logo.replace('/500/','/500-dark/'))}" data-fb="${esc(t.logo)}" alt="">`:''}</span>`;
 }
 function propsH(g){
  const P=PROPS.get(g.gid);
@@ -997,16 +1056,27 @@ function propsH(g){
  if(!PLID.get(g.gid))return`<div class="ufm">${LINES.size?'No sportsbook has props posted for this game yet.':'Loading lines…'}</div>`;
  if(!P)return'<div class="ufm">Loading real props…</div>';
  if(g.state==='post')return'<div class="ufm">Game over — props are closed. Results are on your bets.</div>';
- const mks=PROPMK[g.sp].filter(([k])=>P.list.some(p=>p.mk[k]));
- if(!mks.length)return'<div class="ufm">No player props posted right now. Books pull props during some stretches of a game; they reappear when the book reopens them.</div>';
- const fil=`<div class="pfil">${['all',...mks.map(x=>x[0])].map(k=>`<button data-act="pfil" data-k="${k}" data-s="${propFil===k?'on':''}">${k==='all'?'All':esc(mks.find(x=>x[0]===k)[1])}</button>`).join('')}</div>`;
- const rows=P.list.filter(p=>propFil==='all'||p.mk[propFil]).slice(0,40).map(p=>{
-  const pk=nrm(p.name);
-  const items=mks.filter(([k])=>p.mk[k]&&(propFil==='all'||propFil===k)).map(([k,lab])=>{const cur=g.state==='in'?boxVal(g,k,pk):null;const sub=cur!=null?`<small>${cur} so far</small>`:'';
-   if(k==='player_anytime_td')return`<div class="prow"><span>${lab}${sub}</span>${ob(g.gid,'pp',k+'~'+pk+'~y','Yes')}<span></span></div>`;
-   return`<div class="prow"><span>${lab}${sub}</span>${ob(g.gid,'pp',k+'~'+pk+'~o')}${ob(g.gid,'pp',k+'~'+pk+'~u')}</div>`}).join('');
-  return`<div class="pp"><div class="ph"><b>${esc(p.name)}</b><small>${esc(p.team)}</small></div>${items}</div>`}).join('');
- return fil+rows;
+ const cats=(PROPCAT[g.sp]||[]).filter(c=>c[2].some(k=>P.list.some(p=>p.mk[k])));
+ if(!cats.length)return'<div class="ufm">No player props posted right now. Books pull props during some stretches of a game; they come back when the book reopens them.</div>';
+ if(!cats.some(c=>c[0]===propFil))propFil=cats[0][0];
+ const cat=cats.find(c=>c[0]===propFil);
+ let h=`<div class="pcat">${cats.map(c=>`<button data-act="pfil" data-k="${c[0]}" data-s="${c[0]===propFil?'on':''}">${c[1]}</button>`).join('')}</div>`;
+ for(const k of cat[2]){
+  const pls=P.list.filter(p=>p.mk[k]);if(!pls.length)continue;
+  const td=k==='player_anytime_td',lab=td?'TD scorers':(PROPMK[g.sp].find(x=>x[0]===k)||[0,'Prop'])[1];
+  pls.sort((a,b)=>td?imp(b.mk[k].y)-imp(a.mk[k].y):b.mk[k].line-a.mk[k].line);
+  const col=propCol.has(g.gid+k);
+  h+=`<div class="psec"${col?' data-c':''}><button class="shd" data-act="pcol" data-k="${k}"><b>${esc(lab)}</b><span class="sgp">SGP</span><svg width="18" height="18" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><div class="pbody">`;
+  if(td)h+=`<div class="ptip"><i>i</i><span>Pays if the player carries or catches the ball into the end zone (not the QB who throws it).</span></div>`;
+  h+=`<div class="phd${td?' one':''}"><span></span><span></span>${td?'<span>ANYTIME</span>':'<span>OVER</span><span>UNDER</span>'}</div>`;
+  for(const pl of pls.slice(0,30)){
+   const pk=nrm(pl.name),meta=pMeta(g,pl),cur=g.state==='in'?boxVal(g,k,pk):null,m=pl.mk[k];
+   const hot=cur!=null&&(td?cur>=1:cur>m.line*.6);
+   h+=`<div class="prw${td?' one':''}"><span class="pl">${jerseyH(g,meta)}<span class="pn"><b>${esc(pl.name)}</b><small>${esc([meta.t?meta.t.ab:'',meta.pos].filter(Boolean).join(' · '))}</small></span></span><span class="cur"${hot?' data-s="hot"':''}>${cur!=null?cur:'0'}</span>${td?ob(g.gid,'pp',k+'~'+pk+'~y'):ob(g.gid,'pp',k+'~'+pk+'~o')+ob(g.gid,'pp',k+'~'+pk+'~u')}</div>`;
+  }
+  h+='</div></div>';
+ }
+ return h;
 }
 function boxH(g){
  const sm=SUM.get(g.gid);if(!sm)return'<div class="ufm">Loading box score…</div>';if(!sm.box.size)return'<div class="ufm">Box score shows up once the game starts.</div>';
@@ -1139,13 +1209,13 @@ function paintBal(){const el=$('#bal'),tg=S.balance;if(shownBal===null){shownBal
 function render(){
  const v=$('#view');let h;
  if(route==='home')h=vHome();else if(route==='live')h=vLive();else if(SPORTS.includes(route))h=vSport(route);else if(route.startsWith('g-'))h=vGame(route.slice(2));else if(route==='bets')h=vBets();else if(route==='account')h=vAccount();else h=vHome();
- v.innerHTML=h;lastSig=sigOf();
+ v.innerHTML=h;lastSig=sigOf();document.body.dataset.route=route;
  for(const a of document.querySelectorAll('[data-r]'))a.dataset.s=a.dataset.r===route||(route.startsWith('g-')&&a.dataset.r===route.slice(2).split('-')[0])?'on':'';
  patch();paintBal();
 }
 function refresh(){if(settle(false))paintBal();if(sigOf()!==lastSig)render();else patch();patchSlip();
  const b=slip.legs.length;slip.legs=slip.legs.filter(l=>{const g=getG(l.gid);return g&&g.state!=='post'});if(slip.legs.length!==b){slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';renderSlip()}}
-function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';const ok=['home','live','bets','account',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='all';if(nr==='bets')betTab=defaultBetTab()}route=nr;slip.open=false;renderSlip();render();window.scrollTo(0,0);if(route.startsWith('g-'))pollDetail(true)}
+function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';const ok=['home','live','bets','account',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='';if(nr==='bets')betTab=defaultBetTab()}route=nr;slip.open=false;renderSlip();render();window.scrollTo(0,0);if(route.startsWith('g-'))pollDetail(true)}
 
 /* ============ scheduler ============ */
 let busy=false;
@@ -1173,6 +1243,7 @@ async function pollDetail(force){
   if(!PLID.get(g.gid)&&!lastLines[g.sp]){try{await loadLines(g.sp)}catch(e){}}
   const every=(callsToday()>SOFT?3:1)*(live?45000:240000);
   if(force||!lastProps[g.gid]||Date.now()-lastProps[g.gid]>every){lastProps[g.gid]=Date.now();try{await loadProps(g)}catch(e){}}
+  if(!ROS.has(g.h.id)||!ROS.has(g.a.id))await loadRoster(g);
  }
  refresh();
 }
@@ -1211,6 +1282,7 @@ document.addEventListener('click',e=>{
  else if(act==='tglbet'){const b=S.bets.find(x=>x.id===a.dataset.id);if(b){const cur=betOpen[b.id]!=null?betOpen[b.id]:betKind(b)==='live';betOpen[b.id]=!cur;render()}}
  else if(act==='dtab'){detTab=a.dataset.t;render();pollDetail(true)}
  else if(act==='pfil'){propFil=a.dataset.k;render()}
+ else if(act==='pcol'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+a.dataset.k;propCol.has(k)?propCol.delete(k):propCol.add(k);const sec=a.closest('.psec');if(sec)sec.toggleAttribute('data-c')}
  else if(act==='saverelay'){const v=($('#relayin').value||'').trim().replace(/\/$/,'');if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){toast('That doesn\'t look right','Use the https://….workers.dev address','loss');return}S.relay=v;plErr='';save();toast(v?'Relay saved':'Relay removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='savekey'){const v=($('#keyin').value||'').trim();S.key=v;plErr='';save();toast(v?'Key saved':'Key removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='cash'){const b=S.bets.find(x=>x.id===a.dataset.id),c=b&&cashVal(b);if(!c||c.sus)return;dialog('Cash out?',`Take ${money(c.v)} now on your ${money(b.stake)} wager?`,'Cash out',()=>{const c2=cashVal(b);if(!c2||c2.sus||b.status!=='open'){toast('Cash out unavailable','The market moved. Try again.','info');return}b.status='cashed';b.payout=c2.v;b.sts=Date.now();S.balance=r2(S.balance+c2.v);save();toast('Cashed out',' +'+money(c2.v));ding();paintBal();render()})}
@@ -1238,7 +1310,7 @@ document.addEventListener('touchmove',e=>{if(e.scale&&e.scale!==1)e.preventDefau
 document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
 const AVI='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21c0-5 4-7 8-7s8 2 8 7z"/></svg>';
-function paintAv(){const a=$('#hav');if(!a)return;if(S.pfp){a.style.backgroundImage=`url("${S.pfp}")`;a.innerHTML=''}else{a.style.backgroundImage='';a.innerHTML=AVI}}
+function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.backgroundImage=`url("${S.pfp}")`;a.innerHTML='';a.classList.add('ph')}else{a.style.backgroundImage='';a.innerHTML=AVI;a.classList.remove('ph')}}
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ boot ============ */
