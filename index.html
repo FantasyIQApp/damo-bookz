@@ -161,17 +161,18 @@ main{padding-top:0}
 .dock{position:fixed;right:14px;left:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;display:flex;justify-content:flex-end;align-items:center;gap:8px;pointer-events:none;max-width:560px;margin:0 auto}
 .dock>*{pointer-events:auto}
 @media(min-width:1280px){.dock{bottom:20px;left:auto;right:auto;margin:0;left:max(16px,calc(50% - 724px))}}
-.balp{display:flex;align-items:center;gap:8px;padding:0 8px 0 18px;height:50px;border-radius:26px;background:var(--g);color:#000;box-shadow:0 8px 26px rgba(0,0,0,.5);font:700 18px/1 var(--sans);letter-spacing:-.01em}
-.balp .coin{width:34px;height:34px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
+.balp{display:flex;align-items:center;gap:10px;padding:0 8px 0 22px;height:58px;border-radius:30px;background:var(--g);color:#000;box-shadow:0 8px 26px rgba(0,0,0,.5);font:800 21px/1 var(--sans);letter-spacing:-.02em}
+@media(max-width:1023px){.dock[data-s=slip] .balp{display:none}.dock[data-s=slip] .fab{flex:1;margin:0}}
+.balp .coin{width:42px;height:42px;font-size:19px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
 .balp b[data-s=up]{animation:pulse .9s}
 .fab{display:none}
 @media(max-width:1023px){
   .slip{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:min(560px,100%);z-index:60;border-radius:16px 16px 0 0;max-height:86vh;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 40px #000}
   .slip[data-s=open]{transform:none}
-  .fab{display:flex;align-items:center;gap:8px;height:50px;padding:0 18px 0 8px;border-radius:26px;background:#fff;color:#000;font:700 16px/1 var(--sans);box-shadow:0 8px 26px rgba(0,0,0,.5);margin-right:auto}
-  .fab span{display:none}
+  .fab{display:flex;align-items:center;gap:10px;height:58px;padding:0 22px 0 8px;border-radius:30px;background:#fff;color:#000;font:700 17px/1 var(--sans);box-shadow:0 8px 26px rgba(0,0,0,.5);margin-right:auto}
+  .fab span{margin-left:auto;font:800 19px/1 var(--sans);letter-spacing:-.01em}
   .fab[data-s=none]{display:none}
-  .fab i{font-style:normal;background:#000;color:#fff;border-radius:50%;width:34px;height:34px;display:grid;place-items:center;font-size:15px}
+  .fab i{font-style:normal;background:#000;color:#fff;border-radius:50%;width:42px;height:42px;display:grid;place-items:center;font-size:15px}
   .scrim{position:fixed;inset:0;background:#000a;z-index:55}
 }
 </style>
@@ -909,8 +910,8 @@ const X='<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 
 const ek=k=>esc(k);
 function renderSlip(){
  const el=$('#slip'),n=slip.legs.length;
- if(slip.done){const d=slip.done;$('#fab').dataset.s='none';el.dataset.s=slip.open?'open':'';$('#scrim').hidden=!slip.open;el.innerHTML=`<div class="done"><div class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Bet placed</h3><p>${esc(d.title)}</p><div class="sum">${d.lines.map(x=>`<div><span>${esc(x)}</span></div>`).join('')}<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Wager</span><b>${money(d.st)}</b></div><div><span>To pay</span><b style="color:var(--g)">${money(d.pay)}</b></div></div><div class="btns"><button data-act="donebets">View my bets</button><button class="g" data-act="doneok">Done</button></div></div>`;return}
- $('#fab').dataset.s=n?'':'none';$('#fabn').textContent=n;$('#fabp').textContent=n>1&&parlayOK()?n+'-leg parlay ›':'Review ›';
+ if(slip.done){const d=slip.done;$('#fab').dataset.s='none';{const dk=document.querySelector('.dock');if(dk)dk.dataset.s=''}el.dataset.s=slip.open?'open':'';$('#scrim').hidden=!slip.open;el.innerHTML=`<div class="done"><div class="ck"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Bet placed</h3><p>${esc(d.title)}</p><div class="sum">${d.lines.map(x=>`<div><span>${esc(x)}</span></div>`).join('')}<div style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Wager</span><b>${money(d.st)}</b></div><div><span>To pay</span><b style="color:var(--g)">${money(d.pay)}</b></div></div><div class="btns"><button data-act="donebets">View my bets</button><button class="g" data-act="doneok">Done</button></div></div>`;return}
+ $('#fab').dataset.s=n?'':'none';$('#fabn').textContent=n;$('#fabp').textContent=!n?'':slip.mode==='parlay'?fA(decToAm(parlayDec())):n===1?fA(slip.legs[0].am):'Straights';{const d=document.querySelector('.dock');if(d)d.dataset.s=n&&!slip.done?'slip':''}
  el.dataset.s=slip.open?'open':'';$('#scrim').hidden=!slip.open;
  if(!n){el.innerHTML=`<div class="sh"><h3>Bet slip</h3><button class="xbtn" data-act="closeslip" aria-label="Close bet slip">${X}</button></div><div class="empty"><svg width="44" height="44" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/></svg><b>Your bet slip is empty</b>Tap any odds to add a pick.</div>`;return}
  const pok=parlayOK();
