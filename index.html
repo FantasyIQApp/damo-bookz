@@ -1308,6 +1308,7 @@ async function pollBets(){
  if(document.hidden)return;
  const ids=new Set();for(const b of S.bets)if(b.status==='open')for(const L of b.legs)if(!L.res&&L.mkt==='pp')ids.add(L.gid);
  for(const id of ids){const g=getG(id);if(!g||g.state==='pre')continue;if(lastSum[id]&&Date.now()-lastSum[id]<30000)continue;lastSum[id]=Date.now();try{await loadSummary(g)}catch(e){}}
+ if(route==='bets'&&(S.key||S.relay))for(const id of ids){const g=getG(id);if(!g||g.state!=='in')continue;if(lastProps[id]&&Date.now()-lastProps[id]<90000)continue;lastProps[id]=Date.now();try{if(!PLID.get(id))await loadLines(g.sp);await loadProps(g)}catch(e){}}
  await settleMissing();refresh();
 }
 
