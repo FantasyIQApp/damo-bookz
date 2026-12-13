@@ -471,10 +471,10 @@ document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')re
 
 /* ============ persistence ============ */
 const LSK='damobookz.v2';
-const fresh=()=>({v:2,balance:START_BAL,bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',calls:{d:'',n:0},upd:0});
+const fresh=()=>({v:2,balance:START_BAL,bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',relay:'',calls:{d:'',n:0},upd:0});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(v&&typeof v.balance==='number'&&Array.isArray(v.bets))S=Object.assign(fresh(),v)}catch(e){}
-try{const u=new URL(location.href);const k=u.searchParams.get('key');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key');history.replaceState(null,'',u.pathname+u.search+location.hash)}}catch(e){}
+try{const u=new URL(location.href);const k=u.searchParams.get('key'),rl=u.searchParams.get('relay');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key')}if(rl&&/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(rl)){S.relay=rl.replace(/\/$/,'');u.searchParams.delete('relay')}if(k||rl)history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}
 function trim(){const st=S.bets.filter(b=>b.status!=='open');if(st.length<=220)return;st.sort((a,b)=>(a.sts||0)-(b.sts||0));const drop=st.slice(0,st.length-200),ids=new Set(drop.map(b=>b.id));for(const b of drop){S.arch.n++;S.arch.st+=b.stake;S.arch.ret+=b.payout||0;if(b.status==='won')S.arch.w++;if(b.status==='lost')S.arch.l++;S.arch.big=Math.max(S.arch.big,(b.payout||0)-b.stake)}S.bets=S.bets.filter(b=>!ids.has(b.id))}
 function save(){S.upd=Date.now();trim();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
 save();
@@ -484,11 +484,11 @@ let plErr='',espnErr='';
 async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 function callsToday(){const d=ymd(Date.now());if(S.calls.d!==d){S.calls={d,n:0}}return S.calls.n}
 async function plGet(path,params){
- if(!S.key)throw new Error('nokey');
+ if(!S.key&&!S.relay)throw new Error('nokey');
  if(callsToday()>=DAILY)throw new Error('limit');
- const u=new URL(PL+path);for(const[k,v]of Object.entries(params||{}))u.searchParams.set(k,v);u.searchParams.set('apiKey',S.key);
+ const u=new URL((S.relay?S.relay+'/v1/sports/':PL)+path);for(const[k,v]of Object.entries(params||{}))u.searchParams.set(k,v);if(!S.relay)u.searchParams.set('apiKey',S.key);
  S.calls.n++;save();
- const r=await fetch(u.toString(),{cache:'no-store'});
+ let r;try{r=await fetch(u.toString(),{cache:'no-store'})}catch(e){plErr=S.relay?'Can\'t reach your lines relay. Check the relay address in Account → Settings.':'PropLine blocks direct browser requests. Add your lines relay address in Account → Settings.';throw e}
  if(r.status===401||r.status===403){plErr='Your PropLine key was rejected. Check it in Account → Settings.';throw new Error('auth')}
  if(r.status===429){plErr='PropLine says you hit your request limit for now. Lines will resume shortly.';throw new Error('429')}
  if(!r.ok)throw new Error('HTTP '+r.status);
@@ -854,7 +854,7 @@ function card(g){
 }
 function groups(sp){const L=[],U=[],F=[],now=Date.now();for(const g of G.values()){if(g.sp!==sp)continue;if(g.state==='in')L.push(g);else if(g.state==='pre')U.push(g);else if(now-g.start<30*3600000)F.push(g)}L.sort((a,b)=>a.start-b.start);U.sort((a,b)=>a.start-b.start);F.sort((a,b)=>b.start-a.start);return{L,U,F}}
 function banner(){
- if(!S.key)return`<div class="banner">Real sportsbook lines need your PropLine key. Add it in <a href="#account">Account → Settings</a>. Scores still load without it.</div>`;
+ if(!S.key&&!S.relay)return`<div class="banner">Real sportsbook lines need your lines relay. Add it in <a href="#account">Account → Settings</a>. Scores still load without it.</div>`;
  if(plErr)return`<div class="banner" data-s="err">${esc(plErr)}</div>`;
  if(espnErr)return`<div class="banner" data-s="err">${esc(espnErr)}</div>`;
  return'';
@@ -890,7 +890,7 @@ function vGame(gid){
 }
 function propsH(g){
  const P=PROPS.get(g.gid);
- if(!S.key)return'<div class="ufm">Add your PropLine key in Account → Settings to load real props.</div>';
+ if(!S.key&&!S.relay)return'<div class="ufm">Add your lines relay in Account → Settings to load real props.</div>';
  if(!PLID.get(g.gid))return`<div class="ufm">${LINES.size?'No sportsbook has props posted for this game yet.':'Loading lines…'}</div>`;
  if(!P)return'<div class="ufm">Loading real props…</div>';
  if(g.state==='post')return'<div class="ufm">Game over — props are closed. Results are on your bets.</div>';
@@ -958,8 +958,8 @@ function vAccount(){const s=stats(),days=S.brk?Math.floor((Date.now()-S.brk)/864
  <div class="kpi"><div><small>Net profit</small><b data-s="${set(s.net)}">${s.net>=0?'+':''}${money(s.net)}</b></div><div><small>Record (W-L)</small><b>${s.w}-${s.l}</b></div><div><small>Total wagered</small><b>${money0(s.st)}</b></div><div><small>Biggest win</small><b data-s="${s.big>0?'pos':''}">${money0(s.big)}</b></div><div><small>In play now</small><b>${money0(s.open)}</b></div><div><small>ROI</small><b data-s="${set(s.net)}">${s.st?(s.net/s.st*100).toFixed(1)+'%':'—'}</b></div></div>
  <div class="box" style="margin-top:14px"><h3>Profit over time</h3>${plChart()}</div>
  <div class="box" style="margin-top:14px"><h3>Settings</h3>
-  <div style="font-weight:700">PropLine API key</div><div class="ufm">Saved only in this browser. Needed on each device once.</div>
-  <div class="keyin"><input id="keyin" type="password" autocomplete="off" placeholder="Paste your PropLine key" value="${esc(S.key)}" aria-label="PropLine API key"><button class="btn g" data-act="savekey">Save key</button></div>
+  <div style="font-weight:700">Lines relay address</div><div class="ufm">Your Cloudflare relay, like https://damo-lines.yourname.workers.dev. Needed on each device once.</div>
+  <div class="keyin"><input id="relayin" type="url" autocomplete="off" placeholder="https://….workers.dev" value="${esc(S.relay)}" aria-label="Lines relay address"><button class="btn g" data-act="saverelay">Save</button></div>
   <div class="src" data-b="calls"></div>
   <div class="opt" style="font-size:14px;color:#fff;margin-top:14px"><span>When odds change on my slip</span><select data-set="odds"><option value="ask"${S.set.odds==='ask'?' selected':''}>Ask me</option><option value="better"${S.set.odds==='better'?' selected':''}>Accept better odds</option><option value="any"${S.set.odds==='any'?' selected':''}>Accept any odds</option></select></div>
   <div class="opt" style="font-size:14px;color:#fff"><span>Win sounds</span><select data-set="sound"><option value="1"${S.set.sound?' selected':''}>On</option><option value="0"${S.set.sound?'':' selected'}>Off</option></select></div></div>
@@ -979,7 +979,7 @@ function bindVal(k){
   case'pos':return{t:'',s:g.state==='in'&&g.situ&&g.situ.pos&&String(g.situ.pos)===String((p[2]==='h'?g.h:g.a).id)?'on':''};
   case'lsc':return g.sp==='ufc'?'':g.state==='pre'?'':`${g.a.ab} ${g.a.score} – ${g.h.score} ${g.h.ab}`;
   case'tk':return g.state==='pre'?'':(g.situ&&(g.situ.dd||g.situ.last))||g.detail;
-  case'src':{const L=LINES.get(g.gid);if(!S.key)return'Add key for lines';if(!L)return'Waiting for lines';const age=Math.round((Date.now()-L.t)/1000);return`${L.book} · ${age<60?age+'s':Math.round(age/60)+'m'} ago`}
+  case'src':{const L=LINES.get(g.gid);if(!S.key&&!S.relay)return'Add relay for lines';if(!L)return'Waiting for lines';const age=Math.round((Date.now()-L.t)/1000);return`${L.book} · ${age<60?age+'s':Math.round(age/60)+'m'} ago`}
   case'psrc':{const P=PROPS.get(g.gid);if(!P)return'';const age=Math.round((Date.now()-P.t)/1000);return`${P.book||'Book'} · ${age<60?age+'s':Math.round(age/60)+'m'} ago`}
   case'dsit':return g.situ&&g.situ.ptxt&&g.state==='in'?'Ball on '+g.situ.ptxt:'';
  }
@@ -1011,8 +1011,8 @@ function patch(){
  }
 }
 function sigOf(){
- if(route==='home'||route==='live'||SPORTS.includes(route)){let s=route+(S.key?1:0)+plErr+espnErr;for(const g of G.values())if(route==='home'||route==='live'||g.sp===route)s+='|'+g.gid+g.state[0];return s}
- if(route.startsWith('g-')){const g=getG(route.slice(2));return route+detTab+propFil+(g?g.state:'')+(S.key?1:0)+plErr}
+ if(route==='home'||route==='live'||SPORTS.includes(route)){let s=route+(S.key||S.relay?1:0)+plErr+espnErr;for(const g of G.values())if(route==='home'||route==='live'||g.sp===route)s+='|'+g.gid+g.state[0];return s}
+ if(route.startsWith('g-')){const g=getG(route.slice(2));return route+detTab+propFil+(g?g.state:'')+(S.key||S.relay?1:0)+plErr}
  if(route==='bets')return route+betTab+S.bets.map(b=>b.id+b.status).join(',');
  if(route==='account')return route+S.bets.length+S.balance+S.brk+S.resets+(S.key?1:0);
  return route;
@@ -1037,7 +1037,7 @@ async function pollEspn(){
  refresh();
 }
 async function pollLines(force){
- if(!S.key||document.hidden)return;
+ if((!S.key&&!S.relay)||document.hidden)return;
  for(const sp of SPORTS){
   const anyLive=[...G.values()].some(g=>g.sp===sp&&g.state==='in'),anyGame=[...G.values()].some(g=>g.sp===sp&&g.state!=='post');
   if(!anyGame)continue;
@@ -1052,7 +1052,7 @@ async function pollDetail(force){
  if(!route.startsWith('g-')||document.hidden)return;const g=getG(route.slice(2));if(!g)return;
  const live=g.state==='in';
  if(g.sp!=='ufc'&&(force||!lastSum[g.gid]||Date.now()-lastSum[g.gid]>(live?15000:120000))){lastSum[g.gid]=Date.now();try{await loadSummary(g)}catch(e){}}
- if(S.key&&PROPMK[g.sp]&&g.state!=='post'&&detTab==='props'){
+ if((S.key||S.relay)&&PROPMK[g.sp]&&g.state!=='post'&&detTab==='props'){
   if(!PLID.get(g.gid)&&!lastLines[g.sp]){try{await loadLines(g.sp)}catch(e){}}
   const every=(callsToday()>SOFT?3:1)*(live?45000:240000);
   if(force||!lastProps[g.gid]||Date.now()-lastProps[g.gid]>every){lastProps[g.gid]=Date.now();try{await loadProps(g)}catch(e){}}
@@ -1081,6 +1081,7 @@ document.addEventListener('click',e=>{
  else if(act==='btab'){betTab=a.dataset.t;render()}
  else if(act==='dtab'){detTab=a.dataset.t;render();pollDetail(true)}
  else if(act==='pfil'){propFil=a.dataset.k;render()}
+ else if(act==='saverelay'){const v=($('#relayin').value||'').trim().replace(/\/$/,'');if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){toast('That doesn\'t look right','Use the https://….workers.dev address','loss');return}S.relay=v;plErr='';save();toast(v?'Relay saved':'Relay removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='savekey'){const v=($('#keyin').value||'').trim();S.key=v;plErr='';save();toast(v?'Key saved':'Key removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='cash'){const b=S.bets.find(x=>x.id===a.dataset.id),c=b&&cashVal(b);if(!c||c.sus)return;dialog('Cash out?',`Take ${money(c.v)} now on your ${money(b.stake)} wager?`,'Cash out',()=>{const c2=cashVal(b);if(!c2||c2.sus||b.status!=='open'){toast('Cash out unavailable','The market moved. Try again.','info');return}b.status='cashed';b.payout=c2.v;b.sts=Date.now();S.balance=r2(S.balance+c2.v);save();toast('Cashed out',' +'+money(c2.v));ding();paintBal();render()})}
  else if(act==='reset')dialog('Reload balance?','Your balance goes back to $20,000. Open bets are voided and refunded; history is kept.','Reload',()=>{for(const b of S.bets)if(b.status==='open'){b.status='push';b.payout=b.stake;b.sts=Date.now();b.legs.forEach(L=>L.res=L.res||'P')}S.balance=START_BAL;S.resets=(S.resets||0)+1;save();shownBal=null;paintBal();render()});
