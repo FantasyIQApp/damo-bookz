@@ -471,13 +471,47 @@ document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')re
 
 /* ============ persistence ============ */
 const LSK='damobookz.v2';
-const fresh=()=>({v:2,balance:START_BAL,bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',relay:'https://damo-lines.natedamashek2027.workers.dev',calls:{d:'',n:0},upd:0});
+const fresh=()=>({v:2,balance:START_BAL,adj:START_BAL,rat:0,sync:'',bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',relay:'https://damo-lines.natedamashek2027.workers.dev',calls:{d:'',n:0},upd:0});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(v&&typeof v.balance==='number'&&Array.isArray(v.bets))S=Object.assign(fresh(),v)}catch(e){}
 if(!S.relay)S.relay=fresh().relay;
-try{const u=new URL(location.href);const k=u.searchParams.get('key'),rl=u.searchParams.get('relay');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key')}if(rl&&/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(rl)){S.relay=rl.replace(/\/$/,'');u.searchParams.delete('relay')}if(k||rl)history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}
+function money_tot(st){let a=st.arch.st,b=st.arch.ret;for(const x of st.bets){a+=x.stake;if(x.status!=='open')b+=x.payout||0}return[a,b]}
+if(S.adj==null||!isFinite(S.adj)){const[a,b]=money_tot(S);S.adj=r2(S.balance+a-b)}
+function recalc(){const[a,b]=money_tot(S);S.balance=r2(S.adj-a+b)}
+try{const u=new URL(location.href);const k=u.searchParams.get('key'),rl=u.searchParams.get('relay');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key')}if(rl&&/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(rl)){S.relay=rl.replace(/\/$/,'');u.searchParams.delete('relay')}const sc=u.searchParams.get('sync');if(sc&&/^[a-z0-9]{20,40}$/.test(sc)){S.sync=sc;u.searchParams.delete('sync')}if(k||rl||sc)history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}
 function trim(){const st=S.bets.filter(b=>b.status!=='open');if(st.length<=220)return;st.sort((a,b)=>(a.sts||0)-(b.sts||0));const drop=st.slice(0,st.length-200),ids=new Set(drop.map(b=>b.id));for(const b of drop){S.arch.n++;S.arch.st+=b.stake;S.arch.ret+=b.payout||0;if(b.status==='won')S.arch.w++;if(b.status==='lost')S.arch.l++;S.arch.big=Math.max(S.arch.big,(b.payout||0)-b.stake)}S.bets=S.bets.filter(b=>!ids.has(b.id))}
-function save(){S.upd=Date.now();trim();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
+function save(local){if(!local)S.upd=Date.now();trim();recalc();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}if(!local)queuePush()}
+/* ---- account sync (shared balance across devices) ---- */
+let pushT=null,pushing=false,pushAgain=false,syncErr='',lastPull=0;
+const syncUrl=()=>S.relay&&S.sync?S.relay+'/sync/'+S.sync:null;
+function shareable(x){const o=JSON.parse(JSON.stringify(x));delete o.key;delete o.relay;delete o.calls;delete o.set;return o}
+function queuePush(){if(!syncUrl())return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}
+async function pushNow(){const u=syncUrl();if(!u)return;if(pushing){pushAgain=true;return}pushing=true;try{const r=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(shareable(S))});syncErr=r.ok?'':'Sync failed ('+r.status+')'}catch(e){syncErr='Sync offline — will retry'}pushing=false;if(pushAgain){pushAgain=false;pushNow()}}
+function mergeAcct(a,b){
+ const m=new Map();
+ for(const x of [...a.bets,...b.bets]){const y=m.get(x.id);if(!y){m.set(x.id,x);continue}
+  const xo=x.status==='open',yo=y.status==='open';
+  if(yo&&!xo)m.set(x.id,x);else if(!yo&&!xo&&(x.sts||0)<(y.sts||0))m.set(x.id,x);
+  else if(yo&&xo){const z=JSON.parse(JSON.stringify(y));z.legs.forEach((L,i)=>{if(!L.res&&x.legs[i]&&x.legs[i].res)L.res=x.legs[i].res});m.set(x.id,z)}}
+ const out=Object.assign({},a);
+ out.bets=[...m.values()].sort((p,q)=>q.ts-p.ts);
+ const later=(b.rat||0)>(a.rat||0)?b:a;out.adj=later.adj;out.rat=later.rat||0;out.resets=Math.max(a.resets||0,b.resets||0);
+ out.arch=(b.arch&&b.arch.n>(a.arch?a.arch.n:0))?b.arch:a.arch;
+ out.brk=a.brk||b.brk||null;out.upd=Math.max(a.upd||0,b.upd||0);
+ return out;
+}
+async function pullSync(force){
+ const u=syncUrl();if(!u)return false;if(!force&&Date.now()-lastPull<15000)return false;lastPull=Date.now();
+ try{const r=await fetch(u,{cache:'no-store'});if(r.status===404){syncErr='';pushNow();return false}if(!r.ok){syncErr='Sync failed ('+r.status+')';return false}
+  const remote=await r.json();if(!remote||!Array.isArray(remote.bets))return false;
+  const before=JSON.stringify(shareable(S));const merged=mergeAcct(S,remote);
+  for(const k of ['bets','adj','rat','resets','arch','brk','upd'])S[k]=merged[k];
+  save(true);syncErr='';
+  if(JSON.stringify(shareable(S))!==JSON.stringify(shareable(Object.assign(fresh(),remote,{key:'',relay:'',calls:S.calls,set:S.set}))))queuePush();
+  return before!==JSON.stringify(shareable(S));
+ }catch(e){syncErr='Sync offline — will retry';return false}
+}
+function newCode(){const a=new Uint8Array(21);crypto.getRandomValues(a);return[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')+'dbz'}
 save();
 
 /* ============ network ============ */
@@ -960,6 +994,7 @@ function vAccount(){const s=stats(),days=S.brk?Math.floor((Date.now()-S.brk)/864
  return`<h1 class="vt">Account</h1><div class="bigbal"><div><small>Play-money balance</small><b>${money(S.balance)}</b><small>Started with ${money0(START_BAL)}${S.resets?' · reloaded '+S.resets+'×':''}</small></div><button class="btn" data-act="reset">Reload to $20,000</button></div>
  <div class="kpi"><div><small>Net profit</small><b data-s="${set(s.net)}">${s.net>=0?'+':''}${money(s.net)}</b></div><div><small>Record (W-L)</small><b>${s.w}-${s.l}</b></div><div><small>Total wagered</small><b>${money0(s.st)}</b></div><div><small>Biggest win</small><b data-s="${s.big>0?'pos':''}">${money0(s.big)}</b></div><div><small>In play now</small><b>${money0(s.open)}</b></div><div><small>ROI</small><b data-s="${set(s.net)}">${s.st?(s.net/s.st*100).toFixed(1)+'%':'—'}</b></div></div>
  <div class="box" style="margin-top:14px"><h3>Profit over time</h3>${plChart()}</div>
+ <div class="box" style="margin-top:14px"><h3>Link your devices<small data-b="sync"></small></h3>${S.sync?`<div class="ufm">This device is linked. Open this link on your phone, iPad or another computer to use the same balance and bets:</div><div class="keyin"><input id="synclink" readonly value="${esc(location.origin+location.pathname+'?sync='+S.sync)}" aria-label="Link for other devices"><button class="btn g" data-act="copysync">Copy link</button></div><div class="ufm" style="margin-top:8px">Anyone with this link can see and bet on this account, so only send it to your own devices. <button class="btn" style="min-height:32px;padding:4px 10px;margin-left:6px" data-act="unlink">Unlink this device</button></div>`:`<div class="ufm">Link this device, then open the link it gives you on your other devices. Bets and balance stay in sync.</div><div class="keyin"><button class="btn g" data-act="mksync">Link this device</button><input id="syncin" placeholder="…or paste a link or code from your other device" aria-label="Sync link or code"><button class="btn" data-act="joinsync">Join</button></div>`}</div>
  <div class="box" style="margin-top:14px"><h3>Settings</h3>
   <div style="font-weight:700">Lines relay address</div><div class="ufm">Your Cloudflare relay, like https://damo-lines.yourname.workers.dev. Needed on each device once.</div>
   <div class="keyin"><input id="relayin" type="url" autocomplete="off" placeholder="https://….workers.dev" value="${esc(S.relay)}" aria-label="Lines relay address"><button class="btn g" data-act="saverelay">Save</button></div>
@@ -972,6 +1007,7 @@ function vAccount(){const s=stats(),days=S.brk?Math.floor((Date.now()-S.brk)/864
 function bindVal(k){
  const p=k.split('|');
  if(p[0]==='calls')return`Lines requests today: ${callsToday()} / ${DAILY}`;
+ if(p[0]==='sync')return S.sync?(syncErr||'Synced'):'';
  if(p[0]==='cnt'){if(p[1]==='open')return String(S.bets.filter(b=>b.status==='open').length||'');let n=0;for(const g of G.values())if(g.state==='in'&&(p[1]==='all'||g.sp===p[1]))n++;return n?String(n):''}
  if(p[0]==='co'){const b=S.bets.find(x=>x.id===p[1]);if(!b)return'';const c=cashVal(b);return c==null?{t:'Cash out unavailable',d:1}:c.sus?{t:'Cash out suspended',d:1}:{t:'Cash out '+money(c.v),d:0}}
  if(p[0]==='ld'){const b=S.bets.find(x=>x.id===p[1]),L=b&&b.legs[+p[2]];if(!L)return'';if(L.res)return{t:L.res==='W'?'✓':L.res==='L'?'✕':'–',s:L.res};const g=getG(L.gid);return{t:'',s:g&&g.state==='in'?'live':''}}
@@ -1017,7 +1053,7 @@ function sigOf(){
  if(route==='home'||route==='live'||SPORTS.includes(route)){let s=route+(S.key||S.relay?1:0)+plErr+espnErr;for(const g of G.values())if(route==='home'||route==='live'||g.sp===route)s+='|'+g.gid+g.state[0];return s}
  if(route.startsWith('g-')){const g=getG(route.slice(2));return route+detTab+propFil+(g?g.state:'')+(S.key||S.relay?1:0)+plErr}
  if(route==='bets')return route+betTab+S.bets.map(b=>b.id+b.status).join(',');
- if(route==='account')return route+S.bets.length+S.balance+S.brk+S.resets+(S.key?1:0);
+ if(route==='account')return route+S.sync+S.bets.length+S.balance+S.brk+S.resets+(S.key?1:0);
  return route;
 }
 let shownBal=null;
@@ -1087,7 +1123,11 @@ document.addEventListener('click',e=>{
  else if(act==='saverelay'){const v=($('#relayin').value||'').trim().replace(/\/$/,'');if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){toast('That doesn\'t look right','Use the https://….workers.dev address','loss');return}S.relay=v;plErr='';save();toast(v?'Relay saved':'Relay removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='savekey'){const v=($('#keyin').value||'').trim();S.key=v;plErr='';save();toast(v?'Key saved':'Key removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='cash'){const b=S.bets.find(x=>x.id===a.dataset.id),c=b&&cashVal(b);if(!c||c.sus)return;dialog('Cash out?',`Take ${money(c.v)} now on your ${money(b.stake)} wager?`,'Cash out',()=>{const c2=cashVal(b);if(!c2||c2.sus||b.status!=='open'){toast('Cash out unavailable','The market moved. Try again.','info');return}b.status='cashed';b.payout=c2.v;b.sts=Date.now();S.balance=r2(S.balance+c2.v);save();toast('Cashed out',' +'+money(c2.v));ding();paintBal();render()})}
- else if(act==='reset')dialog('Reload balance?','Your balance goes back to $20,000. Open bets are voided and refunded; history is kept.','Reload',()=>{for(const b of S.bets)if(b.status==='open'){b.status='push';b.payout=b.stake;b.sts=Date.now();b.legs.forEach(L=>L.res=L.res||'P')}S.balance=START_BAL;S.resets=(S.resets||0)+1;save();shownBal=null;paintBal();render()});
+ else if(act==='reset')dialog('Reload balance?','Your balance goes back to $20,000. Open bets are voided and refunded; history is kept.','Reload',()=>{for(const b of S.bets)if(b.status==='open'){b.status='push';b.payout=b.stake;b.sts=Date.now();b.legs.forEach(L=>L.res=L.res||'P')}{const[a,b]=money_tot(S);S.adj=r2(START_BAL+a-b)}S.rat=Date.now();S.resets=(S.resets||0)+1;save();shownBal=null;paintBal();render()});
+ else if(act==='mksync'){S.sync=newCode();save();pushNow().then(()=>{toast('Device linked','Copy the link onto your other devices','info');render()});render()}
+ else if(act==='joinsync'){const raw=($('#syncin').value||'').trim();const m=/([a-z0-9]{20,40})\s*$/.exec(raw.replace(/.*[?&]sync=/,''));if(!m){toast('That code doesn\'t look right','Paste the full link from your other device','loss');return}S.sync=m[1];save(true);pullSync(true).then(()=>{save(true);shownBal=null;paintBal();toast('Linked','This device now shares your account','info');render()})}
+ else if(act==='copysync'){const i=$('#synclink');i.select();try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied','Open it on your other device','info'),()=>{})}catch(e){}}
+ else if(act==='unlink'){dialog('Unlink this device?','This device keeps a copy of the account but stops syncing.','Unlink',()=>{S.sync='';save(true);render()})}
  else if(act==='brk'){S.brk=Date.now();save();render()}
  else if(act==='brkreset')dialog('Restart the counter?','This sets your break start to today.','Restart',()=>{S.brk=Date.now();save();render()});
  else if(act==='mclose')$('#modal').hidden=true;
@@ -1099,15 +1139,16 @@ document.addEventListener('input',e=>{const t=e.target;
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.set==='odds'){S.set.odds=t.value;save();for(const s of document.querySelectorAll('[data-set=odds]'))s.value=t.value;patchSlip()}if(t.dataset.set==='sound'){S.set.sound=t.value==='1';save()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(slip.open){slip.open=false;renderSlip()}}if(e.key==='Enter'&&e.target.matches('[data-stake],[data-pstake]')){e.preventDefault();place()}if(e.key==='Enter'&&e.target.id==='keyin'){e.preventDefault();document.querySelector('[data-act=savekey]').click()}});
 window.addEventListener('hashchange',onRoute);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){pollEspn();pollLines(false);pollDetail(true)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullSync(true).then(c=>{if(c){paintBal();render()}});pollEspn();pollLines(false);pollDetail(true)}});
 
 /* ============ boot ============ */
 onRoute();renderSlip();
-(async()=>{await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
+(async()=>{if(S.sync){await pullSync(true);shownBal=null;paintBal()}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
 setInterval(()=>{if(!document.hidden)pollEspn()},15000);
 setInterval(()=>pollLines(false),20000);
 setInterval(()=>pollDetail(false),10000);
 setInterval(()=>pollBets(),30000);
+setInterval(async()=>{if(!document.hidden&&S.sync&&await pullSync(false)){paintBal();refresh();if(route==='bets'||route==='account')render()}},20000);
 setInterval(()=>{patch();patchSlip()},1000);
 }
 
