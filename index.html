@@ -471,9 +471,10 @@ document.addEventListener('error',e=>{const im=e.target;if(im.tagName!=='IMG')re
 
 /* ============ persistence ============ */
 const LSK='damobookz.v2';
-const fresh=()=>({v:2,balance:START_BAL,bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',relay:'',calls:{d:'',n:0},upd:0});
+const fresh=()=>({v:2,balance:START_BAL,bets:[],arch:{n:0,st:0,ret:0,w:0,l:0,big:0},resets:0,brk:null,set:{odds:'any',sound:true},key:'',relay:'https://damo-lines.natedamashek2027.workers.dev',calls:{d:'',n:0},upd:0});
 let S=fresh();
 try{const v=JSON.parse(localStorage.getItem(LSK)||'null');if(v&&typeof v.balance==='number'&&Array.isArray(v.bets))S=Object.assign(fresh(),v)}catch(e){}
+if(!S.relay)S.relay=fresh().relay;
 try{const u=new URL(location.href);const k=u.searchParams.get('key'),rl=u.searchParams.get('relay');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key')}if(rl&&/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(rl)){S.relay=rl.replace(/\/$/,'');u.searchParams.delete('relay')}if(k||rl)history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}
 function trim(){const st=S.bets.filter(b=>b.status!=='open');if(st.length<=220)return;st.sort((a,b)=>(a.sts||0)-(b.sts||0));const drop=st.slice(0,st.length-200),ids=new Set(drop.map(b=>b.id));for(const b of drop){S.arch.n++;S.arch.st+=b.stake;S.arch.ret+=b.payout||0;if(b.status==='won')S.arch.w++;if(b.status==='lost')S.arch.l++;S.arch.big=Math.max(S.arch.big,(b.payout||0)-b.stake)}S.bets=S.bets.filter(b=>!ids.has(b.id))}
 function save(){S.upd=Date.now();trim();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}}
