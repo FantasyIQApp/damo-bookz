@@ -529,6 +529,33 @@ table.bx td:first-child,table.bx th:first-child{text-align:left;max-width:150px;
 .jer img{position:absolute;right:-4px;bottom:-3px;width:20px;height:20px;object-fit:contain;filter:drop-shadow(0 1px 2px #000)}
 @media(max-width:420px){.phd,.prw{grid-template-columns:minmax(0,1fr) 34px minmax(0,82px) minmax(0,82px);gap:5px}.prw .pn b{font-size:14.5px}.jer,.jer svg{width:38px;height:38px}}
 </style>
+<style>
+.bet[data-st=won]{box-shadow:inset 4px 0 0 var(--g)}
+.bet[data-st=lost]{box-shadow:inset 4px 0 0 var(--red)}
+.bet .bl{border-bottom:0;position:relative;padding:12px 14px 4px}
+.bet .bl.last{padding-bottom:14px}
+.bet .bl:not(.last)::after{content:"";position:absolute;left:22.5px;top:36px;bottom:-8px;width:2px;background:#2c2f31}
+.bl .dot{width:20px;height:20px;margin-top:3px;position:relative;z-index:1;background:var(--pan)}
+.bdw{flex:1;min-width:0}
+.lt{display:flex;align-items:baseline;gap:8px}
+.lt b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.lt .lam{margin-left:auto;font-weight:700;color:var(--mute);font-size:14px}
+small.cap{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:11.5px;font-weight:700;color:#8b9096;margin-top:3px}
+.pbar{position:relative;margin:26px 0 22px}
+.pbar .trk{position:relative;height:10px;border-radius:5px;background:#2a2d30}
+.pbar .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#e6e8ea;transition:width .5s}
+.pbar .trk b{position:absolute;top:-1px;bottom:-1px;width:2px;background:var(--bg);transform:translateX(-1px)}
+.pbar .pv{position:absolute;top:-22px;transform:translateX(-50%);font-weight:800;font-size:15px}
+.pbar .pln{position:absolute;top:14px;transform:translateX(-50%);font-weight:600;font-size:13px;color:var(--mute)}
+.pbar[data-s=w] .trk i{background:var(--g)}.pbar[data-s=w] .pv{color:var(--g)}
+.pbar[data-s=l] .trk i{background:var(--red)}.pbar[data-s=l] .pv{color:var(--red)}
+.pbar[data-s=p] .trk i{background:var(--mute)}
+.gl{margin-top:6px}
+.chance{margin-left:auto;font-size:12.5px;font-weight:700;color:#cfd3d6;white-space:nowrap}
+.chance i{font-style:normal;font-size:11px}
+.chance[data-s=up] i{color:var(--g)}.chance[data-s=dn] i{color:var(--red)}
+.bsum{display:flex;align-items:center;gap:10px}.bsum>div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
 <script>
 {
 /* ============ config ============ */
@@ -861,7 +888,7 @@ function settle(quiet){
  let ch=false;
  for(const b of S.bets){
   if(b.status!=='open')continue;
-  for(const L of b.legs){if(L.res)continue;const r=result(L);if(r){L.res=r;ch=true}}
+  for(const L of b.legs){if(L.res)continue;const r=result(L);if(r){L.res=r;try{const v=legCur(L);if(v!=null)L.val=v}catch(e){}ch=true}}
   const lost=b.legs.some(L=>L.res==='L'),done=b.legs.every(L=>L.res);
   if(lost){b.status='lost';b.payout=0;b.sts=Date.now();ch=true;if(!quiet)toast(b.legs.length>1?'Parlay lost':'Lost: '+b.legs[0].label,' −'+money(b.stake),'loss')}
   else if(done){const d=b.legs.reduce((m,L)=>m*(L.res==='W'?dec(L.am):1),1);b.payout=r2(b.stake*d);b.status=b.legs.every(L=>L.res==='P')?'push':'won';b.sts=Date.now();S.balance=r2(S.balance+b.payout);ch=true;
@@ -1118,7 +1145,34 @@ function wpH(g){
 function lsH(g){const n=Math.max(4,g.a.ls.length,g.h.ls.length);const row=t=>`<tr><td>${badge(t,1)} ${esc(t.ab)}</td>${[...Array(n)].map((_,i)=>`<td>${t.ls[i]!=null?t.ls[i]:'–'}</td>`).join('')}<td>${g.state==='pre'?'–':t.score}</td></tr>`;return`<table class="ls"><tr><th></th>${[...Array(n)].map((_,i)=>`<th>${i<4?i+1:'OT'}</th>`).join('')}<th>T</th></tr>${row(g.a)}${row(g.h)}</table>`}
 function feedH(g){const sm=SUM.get(g.gid);if(!sm)return'<li><span>Loading…</span></li>';if(!sm.plays.length)return'<li><span>No plays yet.</span></li>';return sm.plays.slice().reverse().map(p=>`<li${p.sc?' data-s="sc"':''}><time>${p.per?(p.per>4?'OT':'Q'+p.per):''} ${esc(p.clk||'')}</time><span>${esc(p.t||'')}</span>${p.sc&&p.hs!=null?`<em>${esc(g.a.ab)} ${esc(p.as)} – ${esc(p.hs)} ${esc(g.h.ab)}</em>`:''}</li>`).join('')}
 /* bets + account */
-function legRow(b,L,i){const g=getG(L.gid);return`<div class="bl"><span class="dot" data-b="ld|${b.id}|${i}"></span><div class="bd"><b>${esc(L.label)} <span style="color:var(--mute);font-weight:600">${fA(L.am)}</span></b><small>${esc(L.sub)}</small><div class="gl"><a href="#g-${esc(L.gid)}">${esc(L.mu)}</a>${g?`<span data-b="lsc|${g.gid}"></span><span class="st" data-b="st|${g.gid}"></span>`:''}</div><div class="sw" data-bh="sw|${b.id}|${i}"></div></div></div>`}
+function legView(L){
+ if(L.mkt==='pp'){const{key,ou}=propParse(L.side);const sl=(PROPMK[L.sp]||[]).find(x=>x[0]===key);const lab=sl?sl[1]:'Prop';
+  const name=L.label.replace(/ (Over|Under) [\d.]+.*$/,'').replace(/ anytime TD$/,'');
+  if(key==='player_anytime_td')return{main:'Anytime TD',sub:name+' - Touchdown scorer'};
+  return{main:(ou==='o'?'Over ':'Under ')+L.line,sub:name+' - '+lab}}
+ return{main:L.label,sub:L.sub};
+}
+function legCur(L){
+ if(L.val!=null)return L.val;const g=getG(L.gid);if(!g||g.state==='pre')return null;
+ if(L.mkt==='pp'){const{key,pk}=propParse(L.side);return boxVal(g,key,pk)}
+ if(L.mkt==='tot')return g.h.score+g.a.score;
+ return null;
+}
+function barH(L){
+ if(L.mkt!=='pp'&&L.mkt!=='tot')return'';
+ const pr=L.mkt==='pp'?propParse(L.side):{key:'',ou:L.side};if(pr.key==='player_anytime_td')return'';
+ const cur=legCur(L);if(cur==null)return'';
+ const line=L.line,over=pr.ou==='o',max=Math.max(line*1.25,cur*1.06,1),pc=v=>clamp(v/max*100,0,100);
+ const st=L.res?(L.res==='W'?'w':L.res==='L'?'l':'p'):over?(cur>line?'w':'n'):(cur>line?'l':'w');
+ return`<div class="pbar" data-s="${st}"><span class="pv" style="left:${clamp(pc(cur),6,94)}%">${cur}</span><div class="trk"><i style="width:${pc(cur)}%"></i><b style="left:${pc(line)}%"></b></div><span class="pln" style="left:${clamp(pc(line),6,94)}%">${line}</span></div>`;
+}
+const p0=L=>clamp(imp(L.am)/1.0225,.01,.99);
+function chanceH(p,base){if(p==null)return'';const up=p>=base-.005;return`<span class="chance" data-s="${up?'up':'dn'}">${Math.round(p*100)}% to hit <i>${up?'▲':'▼'}</i></span>`}
+function legInner(b,L){
+ const v=legView(L),g=getG(L.gid),live=!L.res&&b.status==='open';
+ return`<div class="bd"><div class="lt"><b>${esc(v.main)}</b><span class="lam">${fA(L.am)}</span></div><small class="cap">${esc(v.sub)}</small>${barH(L)}<div class="gl"><a href="#g-${esc(L.gid)}">${esc(L.mu)}</a>${g&&g.state!=='pre'&&g.sp!=='ufc'?`<span>${esc(g.a.ab)} ${g.a.score} – ${g.h.score} ${esc(g.h.ab)}</span>`:''}${g?`<span class="st" data-s="${clockTxt(g).s}">${esc(clockTxt(g).t)}</span>`:''}${live?chanceH(pLeg(L),p0(L)):''}</div></div>`;
+}
+function legRow(b,L,i){return`<div class="bl${i===b.legs.length-1?' last':''}"><span class="dot" data-b="ld|${b.id}|${i}"></span><div class="bdw" data-bh="lg|${b.id}|${i}"></div></div>`}
 function betKind(b){if(b.status!=='open')return b.status;return b.legs.some(L=>{if(L.res)return false;const g=getG(L.gid);return g&&g.state==='in'})?'live':'upcoming'}
 const BTABS=[['live','Live'],['upcoming','Upcoming'],['all','All'],['finished','Finished'],['won','Won'],['cashed','Cashed out']];
 function inTab(b,t){const k=betKind(b);if(t==='all')return true;if(t==='finished')return b.status!=='open';if(t==='won')return b.status==='won';if(t==='cashed')return b.status==='cashed';return k===t}
@@ -1128,7 +1182,7 @@ function betCard(b){const D=b.legs.reduce((m,L)=>m*dec(L.am),1),pot=r2(b.stake*D
  const open=!multi||(betOpen[b.id]!=null?betOpen[b.id]:kind==='live');
  const foot=st==='open'?`<div class="bf"><div>Wager <b>${money(b.stake)}</b> · To pay <b>${money(pot)}</b></div><button class="co" data-act="cash" data-id="${b.id}" data-b="co|${b.id}">Cash out</button></div>`:`<div class="bf"><div>Wager <b>${money(b.stake)}</b> · Paid <b style="color:${st==='won'||st==='cashed'?'var(--g)':'#fff'}">${money(b.payout||0)}</b></div><span class="ufm">${new Date(b.ts).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</span></div>`;
  const hit=b.legs.filter(L=>L.res==='W').length;
- const sum=multi?`<div class="bsum"><b>${hit}/${b.legs.length} hit</b> · ${esc(b.legs.map(L=>L.label).join(' · '))}</div>`:'';
+ const sum=multi?`<div class="bsum"><div><b>${hit}/${b.legs.length} hit</b> · ${esc(b.legs.map(L=>legView(L).main).join(' · '))}</div><span data-bh="bp|${b.id}"></span></div>`:'';
  const tg=multi?`<button class="showsel" data-act="tglbet" data-id="${b.id}" data-s="${open?'on':''}">${open?'Hide selections':'Show selections'} ${CHEV}</button>`:'';
  return`<div class="bet" data-st="${st}"><div class="bh">${sgp?'<span class="sgp">SGP</span>':''}<b>${multi?b.legs.length+'-leg '+(sgp?'same game parlay':'parlay'):'Straight'}</b><span class="od">${fA(decToAm(D))}</span><span class="chip" data-s="${st}">${st==='cashed'?'Cashed out':st==='open'?(kind==='live'?'Live':'Upcoming'):st}</span></div>${sum}${tg}${open?b.legs.map((L,i)=>legRow(b,L,i)).join(''):''}${foot}</div>`}
 function vBets(){
@@ -1175,6 +1229,8 @@ function bindVal(k){
 }
 function bindHtml(k){
  const p=k.split('|');
+ if(p[0]==='lg'){const b=S.bets.find(x=>x.id===p[1]),L=b&&b.legs[+p[2]];return L?legInner(b,L):''}
+ if(p[0]==='bp'){const b=S.bets.find(x=>x.id===p[1]);if(!b||b.status!=='open'||b.legs.length<2)return'';let pp=1,qq=1;for(const L of b.legs){if(L.res==='W'||L.res==='P')continue;if(L.res==='L')return'';const x=pLeg(L);if(x==null)return'';pp*=x;qq*=p0(L)}return chanceH(pp,qq)}
  if(p[0]==='sw'){const b=S.bets.find(x=>x.id===p[1]),L=b&&b.legs[+p[2]];if(!L||L.res||b.status!=='open')return'';const pr=pLeg(L);if(pr==null)return'';const pc=Math.round(pr*100);
   let ex='';if(L.mkt==='pp'){const g=getG(L.gid);const{key,pk}=propParse(L.side);const v=g&&g.state==='in'?boxVal(g,key,pk):null;if(v!=null)ex=` · ${v} so far`}
   return`<div class="sbar"><span style="width:${pc}%;background:${pc>=50?'var(--g)':pc>=25?'var(--or)':'var(--red)'}"></span></div><small>${pc}% to hit right now${ex}</small>`}
