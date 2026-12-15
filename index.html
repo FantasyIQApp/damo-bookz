@@ -1583,6 +1583,10 @@ const AVI='<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentCo
 function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.backgroundImage=`url("${S.pfp}")`;a.innerHTML='';a.classList.add('ph')}else{a.style.backgroundImage='';a.innerHTML=AVI;a.classList.remove('ph')}}
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
+/* ============ auto update ============ */
+const APPV='1797309799';
+async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
+checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
 onRoute();renderSlip();paintAv();
 (async()=>{if(S.sync){await pullSync(true);shownBal=null;paintBal()}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
