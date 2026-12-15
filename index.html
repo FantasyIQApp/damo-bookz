@@ -85,6 +85,10 @@ main{padding-top:0}
 body[data-route]:not([data-route=home]) .pills{display:none}
 .pills a{flex:none;display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:20px;background:var(--pan2);font-weight:600;font-size:14px;min-height:40px;border:1px solid var(--line)}
 .pills a[data-s=on]{background:#fff;color:#000;border-color:#fff}
+.pills{gap:22px;border-bottom:1px solid #26292c;padding-top:6px;padding-bottom:0}
+.pills a{background:none;border:0;border-radius:0;padding:10px 0 12px;font-size:16px;font-weight:700;color:#7d8287;position:relative;min-height:44px}
+.pills a[data-s=on]{background:none;color:#fff}
+.pills a[data-s=on]::after{content:'';position:absolute;left:-4px;right:-4px;bottom:0;height:3px;border-radius:3px;background:var(--g)}
 .pills a i{font-style:normal;font-size:11px;font-weight:700;background:var(--red);color:#fff;border-radius:9px;padding:0 6px}
 .pills a i:empty{display:none}
 @media(min-width:1280px){.pills{display:none}}
@@ -107,7 +111,7 @@ body[data-route]:not([data-route=home]) .pills{display:none}
 
 <main id="main" aria-live="off">
   <nav class="pills" aria-label="Sports">
-    <a href="#home" data-r="home">Featured</a><a href="#live" data-r="live"><span class="livedot"></span>Live <i data-b="cnt|all"></i></a><a href="#nfl" data-r="nfl">NFL</a><a href="#cfb" data-r="cfb">College Football</a><a href="#nba" data-r="nba">NBA</a><a href="#ufc" data-r="ufc">UFC</a>
+    <a href="#home" data-r="home">Featured</a><a href="#live" data-r="live"><span class="livedot"></span>Live <i data-b="cnt|all"></i></a><a href="#nfl" data-r="nfl">NFL</a><a href="#cfb" data-r="cfb">CFB</a><a href="#nba" data-r="nba">NBA</a><a href="#ufc" data-r="ufc">UFC</a>
   </nav>
   <div id="view"><p style="color:var(--mute);padding:40px 0">Loading the board…</p></div>
 </main>
@@ -287,7 +291,10 @@ h2.sec{display:flex;align-items:center;gap:8px;font:700 18px/1.2 var(--sans);let
 h2.sec a{margin-left:auto;font:600 14px/1 var(--sans);color:var(--g);padding:8px 0}
 .livedot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 #ff4f4f88;animation:ld 1.6s infinite;flex:none}
 @keyframes ld{70%{box-shadow:0 0 0 8px #ff4f4f00}}
-.hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.hero{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.hero>.card{flex:0 0 100%;min-width:0}
+@media(min-width:768px){.hero{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));overflow:visible}.hero>.card{flex:none}.hdots{display:none}}
+.hdots{display:flex;justify-content:center;gap:6px;margin:6px 0 0}.hdots i{width:6px;height:6px;border-radius:3px;background:#3a3d40;transition:width .2s,background .2s}.hdots i[data-s=on]{width:16px;background:#fff}
 .card{flex:0 0 min(330px,86%);scroll-snap-align:start;border-radius:14px;padding:14px;background:linear-gradient(90deg,var(--c1) 50%,var(--c2) 50%) top/100% 3px no-repeat,var(--pan);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
 .card .ctop{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#ddd}
 .card .ctop .lg{background:var(--pan3);border-radius:4px;padding:2px 6px}
@@ -453,6 +460,9 @@ table.ls td:last-child{font-weight:800}
 .kpi div{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
 .kpi small{display:block;color:var(--mute);font-size:12.5px;font-weight:600}
 .kpi b{font:700 22px/1.2 var(--sans);letter-spacing:-.02em}
+.kpi div{min-width:0}
+.kpi b,.bigbal b,.pign b,.pigbtn b,.fhd h1{display:block;white-space:nowrap;overflow:hidden;max-width:100%}
+.bigbal>div{min-width:0;max-width:100%}.fhd>div{min-width:0;flex:1}.pigbtn span{min-width:0}.pign div{min-width:0}
 .kpi b[data-s=pos]{color:var(--g)}.kpi b[data-s=neg]{color:var(--red)}
 .bigbal{border-radius:14px;padding:20px;background:linear-gradient(120deg,#163d0f,#0f1a0c 60%,#111);border:1px solid #2c5a1f;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .bigbal div{flex:1}
@@ -555,8 +565,8 @@ table.bx td:first-child,table.bx th:first-child{text-align:left;max-width:150px;
 .btabs button i{font-style:normal;margin-left:5px;color:var(--mute);font-weight:600;font-size:13px}
 </style>
 <style>
-.pcat{display:flex;gap:8px;overflow-x:auto;margin:2px 0 16px}
-.pcat button{flex:none;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;min-height:44px;color:#e6e8ea}
+.pcat{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 16px}
+.pcat button{flex:none;padding:9px 15px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;min-height:44px;color:#e6e8ea}
 .pcat button[data-s=on]{border-color:var(--g);color:var(--g);background:rgba(83,211,55,.1)}
 .psec{margin-bottom:18px}
 .phd.adj,.prw.adj{grid-template-columns:30px minmax(0,1fr) 32px minmax(0,96px) minmax(0,96px);gap:5px}
@@ -1290,7 +1300,7 @@ function banner(){
 function vHome(){
  const live=[];for(const sp of SPORTS)live.push(...groups(sp).L);
  let h=banner();
- h+=live.length?`<h2 class="sec" style="margin-top:6px"><span class="livedot"></span>Live now<a href="#live">See all</a></h2><div class="hero" tabindex="0" aria-label="Live games">${live.map(card).join('')}</div>`:'';
+ h+=live.length?`<h2 class="sec" style="margin-top:6px"><span class="livedot"></span>Live now<a href="#live">See all</a></h2><div class="hero" tabindex="0" aria-label="Live games">${live.map(card).join('')}</div>${live.length>1?`<div class="hdots">${live.map((_,i)=>`<i data-s="${i?'':'on'}"></i>`).join('')}</div>`:''}`:'';
  let any=live.length>0;
  for(const sp of SPORTS){const{U}=groups(sp);if(!U.length)continue;any=true;h+=`<h2 class="sec">${SP[sp].name} <span class="ufm" style="font-weight:600;font-size:13px">Upcoming</span><a href="#${sp}">See all</a></h2>${lines(sp,U.slice(0,sp==='ufc'?4:3))}`}
  if(!any)h+=G.size?`<div class="empty"><b>No games right now</b>Check back soon.</div>`:`<div class="empty"><b>Loading the board…</b></div>`;
@@ -1512,7 +1522,7 @@ function legInner(b,L){
 }
 function legRow(b,L,i){return`<div class="bl${i===b.legs.length-1?' last':''}"><span class="dot" data-b="ld|${b.id}|${i}"></span><div class="bdw" data-bh="lg|${b.id}|${i}"></div></div>`}
 function betKind(b){if(b.status!=='open')return b.status;return b.legs.some(L=>{if(L.res)return false;const g=getG(L.gid);return g&&g.state==='in'})?'live':'upcoming'}
-const BTABS=[['live','Live'],['upcoming','Upcoming'],['all','All'],['finished','Finished'],['won','Won'],['cashed','Cashed out']];
+const BTABS=[['live','Live'],['upcoming','Upcoming'],['all','All'],['finished','Finished'],['won','Won'],['cashed','Cashed']];
 function inTab(b,t){const k=betKind(b);if(t==='all')return true;if(t==='finished')return b.status!=='open';if(t==='won')return b.status==='won';if(t==='cashed')return b.status==='cashed';return k===t}
 function defaultBetTab(){if(S.bets.some(b=>betKind(b)==='live'))return'live';if(S.bets.some(b=>betKind(b)==='upcoming'))return'upcoming';return'all'}
 const CHEV='<svg width="14" height="14" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -1665,7 +1675,7 @@ function pigSheet(){
  <div class="quick">${[100,500,1000,5000].map(v=>`<button data-act="pigq" data-v="${v}">${money0(v)}</button>`).join('')}<button data-act="pigq" data-v="all">All</button></div>
  <div class="btns"><button data-act="pigout"${pg<.01?' disabled':''}>Take out</button><button class="go" data-act="pigin"${S.balance<.01?' disabled':''}>Put in</button></div>`}
  <button class="pigx" data-act="mclose">Close</button></div>`;
- m.hidden=false;
+ m.hidden=false;fitAll();
 }
 function pigMove(dir){
  const el=$('#pigamt');const v=num(el?el.value:'');if(!(v>0)){toast('Enter an amount','','info');return}
@@ -1708,6 +1718,13 @@ function bindHtml(k){
  switch(p[0]){case'glx':return glxH(g);case'props':return propsH(g);case'box':return boxH(g);case'trk':return trkH(g);case'wp':return wpH(g);case'ls':return lsH(g);case'feed':return feedH(g)}return'';
 }
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" aria-label="Locked"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
+/* shrink big numbers / names so nothing ever runs off the screen */
+const FIT_SEL='.kpi b,.bigbal b,.pign b,.pigbtn b,.fhd h1';
+function fitRows(){for(const r of document.querySelectorAll('.utabs,.dtabs,.btabs,.pills')){if(!r.clientWidth)continue;const kids=[...r.children];if(r._fw===r.clientWidth&&r._fn===r.textContent)continue;r.style.gap='';kids.forEach(k=>k.style.fontSize='');let n=0,fs=parseFloat(getComputedStyle(kids[0]||r).fontSize),gap=parseFloat(getComputedStyle(r).columnGap)||20;
+ while(r.scrollWidth>r.clientWidth+1&&n<24){if(gap>12){gap-=2;r.style.gap=gap+'px'}else{fs*=.95;kids.forEach(k=>k.style.fontSize=fs+'px')}n++}r._fw=r.clientWidth;r._fn=r.textContent}}
+function fitAll(){fitRows();for(const el of document.querySelectorAll(FIT_SEL)){if(!el.clientWidth)continue;if(el._fs&&el._ft===el.textContent&&el._fw===el.clientWidth)continue;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;while(el.scrollWidth>el.clientWidth+1&&fs>11&&n<30){fs*=.93;el.style.fontSize=fs+'px';n++}el._fs=1;el._ft=el.textContent;el._fw=el.clientWidth}}
+addEventListener('resize',()=>{for(const el of document.querySelectorAll(FIT_SEL))el._fs=0;for(const r of document.querySelectorAll('.utabs,.dtabs,.btabs,.pills'))r._fw=0;fitAll()});
+document.addEventListener('scroll',e=>{const h=e.target;if(!h.classList||!h.classList.contains('hero'))return;const d=h.nextElementSibling;if(!d||!d.classList.contains('hdots'))return;const i=Math.round(h.scrollLeft/Math.max(1,h.clientWidth));[...d.children].forEach((x,j)=>x.dataset.s=j===i?'on':'')},true);
 function patch(){
  for(const el of document.querySelectorAll('[data-b]')){const v=bindVal(el.dataset.b);if(typeof v==='string'){if(el.textContent!==v)el.textContent=v}else{if(v.t!==undefined&&el.textContent!==v.t)el.textContent=v.t;if(v.s!==undefined&&el.dataset.s!==v.s)el.dataset.s=v.s;if(v.d!==undefined)el.disabled=!!v.d}}
  for(const el of document.querySelectorAll('[data-bh]')){if(SLD&&el.querySelector('.lsl'))continue;const h=bindHtml(el.dataset.bh);if(el._h!==h){el._h=h;el.innerHTML=h}}
@@ -1741,9 +1758,9 @@ function render(){
  if(route==='home')h=vHome();else if(route==='live')h=vLive();else if(SPORTS.includes(route))h=vSport(route);else if(route.startsWith('g-'))h=vGame(route.slice(2));else if(route==='bets')h=vBets();else if(route==='futures')h=vFutures();else if(route==='account')h=vAccount();else if(route==='friends')h=vFriends();else if(route.startsWith('f-'))h=vFriend(route.slice(2));else h=vHome();
  v.innerHTML=h;lastSig=sigOf();document.body.dataset.route=route;
  for(const a of document.querySelectorAll('[data-r]'))a.dataset.s=a.dataset.r===route||(route.startsWith('g-')&&a.dataset.r===route.slice(2).split('-')[0])||(route.startsWith('f-')&&a.dataset.r==='friends')?'on':'';
- patch();paintBal();
+ patch();paintBal();fitAll();
 }
-function refresh(){if(settle(false))paintBal();if(sigOf()!==lastSig)render();else patch();patchSlip();
+function refresh(){if(settle(false))paintBal();if(sigOf()!==lastSig)render();else{patch();fitAll()}patchSlip();
  const b=slip.legs.length;slip.legs=slip.legs.filter(l=>{const g=getG(l.gid);return g&&g.state!=='post'});if(slip.legs.length!==b){slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';renderSlip()}}
 function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';let keepFut=false;if(h==='futures'){sportTab='fut';keepFut=true;h='nfl';history.replaceState(null,'','#nfl')}const ok=['home','live','bets','account','friends',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h)||/^f-[a-z0-9]{6,16}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='';if(SPORTS.includes(nr)&&!keepFut)sportTab='games';if(nr==='bets')betTab=defaultBetTab()}route=nr;slip.open=false;renderSlip();render();window.scrollTo(0,0);if(SPORTS.includes(route)&&sportTab==='fut'&&(S.key||S.relay)&&(!FUT.get(route)||Date.now()-FUT.get(route).t>600000))loadFutures(route).then(render).catch(()=>{});if(route.startsWith('g-'))pollDetail(true);if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}}
 
@@ -1969,7 +1986,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797312919';
+const APPV='1797313506';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
