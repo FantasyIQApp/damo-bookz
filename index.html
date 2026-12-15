@@ -667,6 +667,7 @@ async function plGet(path,params){
  if(callsToday()>=DAILY)throw new Error('limit');
  const u=new URL((S.relay?S.relay+'/v1/sports/':PL)+path);for(const[k,v]of Object.entries(params||{}))u.searchParams.set(k,v);if(!S.relay)u.searchParams.set('apiKey',S.key);
  S.calls.n++;save();
+ if(S.relay&&S.key)u.searchParams.set('plk',S.key);
  let r;try{r=await fetch(u.toString(),{cache:'no-store'})}catch(e){plErr=S.relay?'Can\'t reach your lines relay. Check the relay address in Account → Settings.':'PropLine blocks direct browser requests. Add your lines relay address in Account → Settings.';throw e}
  if(r.status===401||r.status===403){plErr='Your PropLine key was rejected. Check it in Account → Settings.';throw new Error('auth')}
  if(r.status===429){plErr='PropLine says you hit your request limit for now. Lines will resume shortly.';throw new Error('429')}
@@ -1214,7 +1215,7 @@ function vAccount(){const s=stats(),days=S.brk?Math.floor((Date.now()-S.brk)/864
  <div class="box" style="margin-top:14px"><h3>Settings</h3>
   <div style="font-weight:700">Lines relay address</div><div class="ufm">Your Cloudflare relay, like https://damo-lines.yourname.workers.dev. Needed on each device once.</div>
   <div class="keyin"><input id="relayin" type="url" autocomplete="off" placeholder="https://….workers.dev" value="${esc(S.relay)}" aria-label="Lines relay address"><button class="btn g" data-act="saverelay">Save</button></div>
-  <div class="src" data-b="calls"></div>
+  <div style="font-weight:700;margin-top:14px">Your own PropLine key (optional)</div><div class="ufm">Paste your own free key from prop-line.com so your lines use your own daily limit.</div><div class="keyin"><input id="keyin" type="password" autocomplete="off" placeholder="PropLine API key" value="${esc(S.key)}" aria-label="Your PropLine key"><button class="btn g" data-act="savekey">Save key</button></div><div class="src" data-b="calls"></div>
   <div class="opt" style="font-size:14px;color:#fff;margin-top:14px"><span>When odds change on my slip</span><select data-set="odds"><option value="ask"${S.set.odds==='ask'?' selected':''}>Ask me</option><option value="better"${S.set.odds==='better'?' selected':''}>Accept better odds</option><option value="any"${S.set.odds==='any'?' selected':''}>Accept any odds</option></select></div>
   <div class="opt" style="font-size:14px;color:#fff"><span>Win sounds</span><select data-set="sound"><option value="1"${S.set.sound?' selected':''}>On</option><option value="0"${S.set.sound?'':' selected'}>Off</option></select></div></div>
  <div class="box" style="margin-top:14px"><h3>Real-money break</h3><div class="brk">${days===null?`<div style="flex:1;color:var(--mute)">Start a counter for your break from real betting.</div><button class="btn g" data-act="brk">Start my break today</button>`:`<span class="n">${days}</span><div style="flex:1"><b>day${days===1?'':'s'} off real betting</b><div class="ufm">Since ${new Date(S.brk).toLocaleDateString([],{month:'long',day:'numeric',year:'numeric'})}</div></div><button class="btn" data-act="brkreset">Restart counter</button>`}</div></div>`+note()}

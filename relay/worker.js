@@ -34,16 +34,19 @@ export default {
     }
     if (req.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: cors });
     if (!url.pathname.startsWith('/v1/sports')) return new Response('Not found', { status: 404, headers: cors });
-    if (!env.PL_KEY) return new Response('Relay has no PL_KEY secret yet', { status: 500, headers: cors });
     const params = new URLSearchParams(url.search);
+    const userKey = (params.get('plk') || '').trim();
     params.delete('apiKey');
+    params.delete('plk');
     params.sort();
+    const key = /^[a-z0-9]{16,64}$/i.test(userKey) ? userKey : env.PL_KEY;
+    if (!key) return new Response('Relay has no PL_KEY secret yet', { status: 500, headers: cors });
     const ttl = /\/events\/\d+\/odds/.test(url.pathname) ? 30 : 45;
     const cacheKey = new Request('https://relay.cache' + url.pathname + '?' + params.toString());
     const cache = caches.default;
     let res = await cache.match(cacheKey);
     if (!res) {
-      params.set('apiKey', env.PL_KEY);
+      params.set('apiKey', key);
       const up = await fetch('https://api.prop-line.com' + url.pathname + '?' + params.toString());
       res = new Response(up.body, { status: up.status, headers: { 'Content-Type': up.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'public, max-age=' + ttl } });
       if (up.ok) ctx.waitUntil(cache.put(cacheKey, res.clone()));
