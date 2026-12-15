@@ -5,6 +5,7 @@
 //    /friend/<code>      : POST {to:uid} adds a friend (both ways), POST {to:uid, rm:true} removes.
 //    /pub/<uid>          : one player's public stats (used by invite links).
 //    /lookup/<username>  : find a player by their exact username so you can add them.
+//    /post/<code>, /like/<code>, /feed/<code> : post your picks and see/like your friends' posts.
 // 4) /admin/...          : only the owner (secret ADMIN_SYNC = the owner's sync code) can add play money.
 const ALLOWED_ORIGINS = ['https://fantasyiqapp.github.io'];
 const J = (cors, obj, status) => new Response(JSON.stringify(obj), { status: status || 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -105,6 +106,51 @@ export default {
     }
     if ((m = path.match(/^\/pub\/([a-z0-9]{6,16})$/)) && req.method === 'GET') {
       const p = await pubByUid(env, m[1]); return p ? J(cors, { name: p.name, pfp: p.pfp, uid: p.uid }) : J(cors, { error: 'not found' }, 404);
+    }
+
+    // ---- feed: post your picks, see your friends' posts ----
+    if ((m = path.match(/^\/post\/([a-z0-9]{20,40})$/)) && req.method === 'POST') {
+      const raw = await req.text(); if (raw.length > 30000) return J(cors, { error: 'Post too big' }, 413);
+      let b; try { b = JSON.parse(raw); } catch (e) { return J(cors, { error: 'bad' }, 400); }
+      const me = await getAcct(env, m[1]); if (!me || !me.uid) return J(cors, { error: 'Open the app once so your account is saved, then try again.' }, 404);
+      let posts = []; try { posts = JSON.parse(await env.SYNC.get('posts:' + me.uid) || '[]'); } catch (e) {}
+      if (b.rm) posts = posts.filter(x => x.id !== b.rm);
+      else if (b.bet && typeof b.bet === 'object') {
+        if (posts.some(x => x.bet && x.bet.id === b.bet.id)) return J(cors, { error: 'You already posted this bet' }, 409);
+        posts.unshift({ id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ts: Date.now(), cap: String(b.cap || '').slice(0, 280), bet: b.bet, likes: [] });
+        posts = posts.slice(0, 30);
+      } else return J(cors, { error: 'bad' }, 400);
+      await env.SYNC.put('posts:' + me.uid, JSON.stringify(posts));
+      return J(cors, { ok: true });
+    }
+    if ((m = path.match(/^\/like\/([a-z0-9]{20,40})$/)) && req.method === 'POST') {
+      let b; try { b = await req.json(); } catch (e) { return J(cors, { error: 'bad' }, 400); }
+      const me = await getAcct(env, m[1]); if (!me || !me.uid || !UID.test(b.owner || '')) return J(cors, { error: 'bad' }, 400);
+      let posts = []; try { posts = JSON.parse(await env.SYNC.get('posts:' + b.owner) || '[]'); } catch (e) {}
+      const p = posts.find(x => x.id === b.post); if (!p) return J(cors, { error: 'Post not found' }, 404);
+      p.likes = Array.isArray(p.likes) ? p.likes : [];
+      p.likes = p.likes.includes(me.uid) ? p.likes.filter(x => x !== me.uid) : [...p.likes, me.uid];
+      await env.SYNC.put('posts:' + b.owner, JSON.stringify(posts));
+      return J(cors, { ok: true, likes: p.likes.length, liked: p.likes.includes(me.uid) });
+    }
+    if ((m = path.match(/^\/feed\/([a-z0-9]{20,40})$/)) && req.method === 'GET') {
+      const me = await getAcct(env, m[1]); if (!me || !me.uid) return J(cors, { posts: [] });
+      const ids = [me.uid, ...(await friendsOf(env, me.uid)).slice(0, 50)];
+      const all = [];
+      await Promise.all(ids.map(async uid => {
+        let posts = []; try { posts = JSON.parse(await env.SYNC.get('posts:' + uid) || '[]'); } catch (e) {}
+        if (!posts.length) return;
+        const acct = uid === me.uid ? me : await getAcct(env, await codeOf(env, uid));
+        const name = clean(acct && acct.name) || 'Player', pfp = acct && typeof acct.pfp === 'string' && acct.pfp.startsWith('data:image/') && acct.pfp.length < 120000 ? acct.pfp : '';
+        const bets = new Map(((acct && acct.bets) || []).map(x => [x.id, x]));
+        for (const p of posts) {
+          const live = p.bet && bets.get(p.bet.id);
+          if (live) { p.bet.status = live.status; p.bet.payout = live.payout || 0; (p.bet.legs || []).forEach((L, i) => { const l2 = live.legs && live.legs[i]; if (l2) L.res = l2.res || null; }); }
+          all.push({ ...p, uid, name, pfp, likes: (p.likes || []).length, liked: (p.likes || []).includes(me.uid) });
+        }
+      }));
+      all.sort((a, b) => b.ts - a.ts);
+      return J(cors, { posts: all.slice(0, 60) });
     }
 
     // ---- owner only ----
