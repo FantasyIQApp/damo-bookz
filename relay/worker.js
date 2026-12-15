@@ -4,6 +4,7 @@
 // 3) /friends/<code>     : your friends' public stats (name, photo, play money, piggy bank, profit, this week).
 //    /friend/<code>      : POST {to:uid} adds a friend (both ways), POST {to:uid, rm:true} removes.
 //    /pub/<uid>          : one player's public stats (used by invite links).
+//    /lookup/<username>  : find a player by their exact username so you can add them.
 // 4) /admin/...          : only the owner (secret ADMIN_SYNC = the owner's sync code) can add play money.
 const ALLOWED_ORIGINS = ['https://fantasyiqapp.github.io'];
 const J = (cors, obj, status) => new Response(JSON.stringify(obj), { status: status || 200, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -96,6 +97,12 @@ export default {
       return J(cors, { ok: true });
     }
 
+    if ((m = path.match(/^\/lookup\/([^/]{1,80})$/)) && req.method === 'GET') {
+      let q = ''; try { q = clean(decodeURIComponent(m[1])).toLowerCase(); } catch (e) {}
+      const uid = q.length >= 2 ? await env.SYNC.get('name:' + q) : null;
+      const p = uid ? await pubByUid(env, uid) : null;
+      return p ? J(cors, { uid: p.uid, name: p.name, pfp: p.pfp }) : J(cors, { error: 'No player with that username' }, 404);
+    }
     if ((m = path.match(/^\/pub\/([a-z0-9]{6,16})$/)) && req.method === 'GET') {
       const p = await pubByUid(env, m[1]); return p ? J(cors, { name: p.name, pfp: p.pfp, uid: p.uid }) : J(cors, { error: 'not found' }, 404);
     }
