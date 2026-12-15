@@ -737,10 +737,14 @@ function parseUfcEv(ev){
 const RANGE={};
 async function loadEspn(sp){
  const c=SP[sp],base=ESPN+c.espn+'/scoreboard',urls=[base+c.qs],D=86400000,now=Date.now();
- const rq=sp==='nfl'?base+'?dates='+ymd(now)+'-'+ymd(now+24*D):sp==='cfb'?base+'?groups=80&limit=300&dates='+ymd(now)+'-'+ymd(now+30*D):sp==='nba'?base+'?dates='+ymd(now+D)+'-'+ymd(now+3*D):null;
- if(rq&&(!RANGE[sp]||now-RANGE[sp].t>300000)){try{RANGE[sp]={t:now,d:await getJSON(rq)}}catch(e){if(!RANGE[sp])RANGE[sp]={t:now-240000,d:null}}}
  const res=await Promise.all(urls.map(u=>getJSON(u).catch(()=>null)));
- if(RANGE[sp]&&RANGE[sp].d)res.push(RANGE[sp].d);
+ if((sp==='nfl'||sp==='nba')&&(!RANGE[sp]||now-RANGE[sp].t>300000)){
+  let extra=[];
+  if(sp==='nba')extra=[1,2,3].map(n=>base+'?dates='+ymd(now+n*D));
+  else{const d0=res[0];const wk=d0&&d0.week&&d0.week.number,ty=d0&&d0.season&&d0.season.type;if(wk&&ty){for(let n=1;n<=2;n++){let w=wk+n,t=ty;if(t===2&&w>18){t=3;w=w-18}extra.push(base+'?seasontype='+t+'&week='+w)}}}
+  const got=await Promise.all(extra.map(u=>getJSON(u).catch(()=>null)));RANGE[sp]={t:now,d:got.filter(Boolean)};
+ }
+ if(RANGE[sp])for(const d of RANGE[sp].d)res.push(d);
  if(res.every(r=>!r))throw new Error('espn');
  const seen=new Set();
  for(const r of res){if(!r)continue;for(const ev of r.events||[]){const list=sp==='ufc'?parseUfcEv(ev):[parseTeamEv(sp,ev)];for(const g of list){if(!g||!isFinite(g.start))continue;const o=G.get(g.gid);if(o&&g.sp!=='ufc'&&(o.h.score!==g.h.score||o.a.score!==g.a.score))g.scoredAt=Date.now();else if(o)g.scoredAt=o.scoredAt;G.set(g.gid,g);seen.add(g.gid)}}}
