@@ -471,9 +471,12 @@ table.ls td:last-child{font-weight:800}
 .banner{background:#2a2410;border:1px solid #5c4b12;color:#f6d77a;border-radius:10px;padding:12px 14px;margin:6px 0 12px;font-size:14px}
 .banner a{color:#fff;font-weight:700;text-decoration:underline}
 .banner[data-s=err]{background:#2a1414;border-color:#5c1f1f;color:#ff9c9c}
-.dtabs{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto}
-.dtabs button{padding:9px 16px;border-radius:20px;background:var(--pan2);font-weight:700;min-height:40px;border:1px solid var(--line);flex:none}
-.dtabs button[data-s=on]{background:#fff;color:#000;border-color:#fff}
+.utabs,.dtabs,.btabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #26292c;margin:0 0 14px;padding:0 2px}
+.dtabs{margin-top:14px}
+.utabs::-webkit-scrollbar,.dtabs::-webkit-scrollbar,.btabs::-webkit-scrollbar{display:none}
+.utabs button,.dtabs button,.btabs button{flex:none;position:relative;background:none;border:0;border-radius:0;padding:10px 0 13px;min-height:44px;font:700 17px/1 var(--sans);color:#7d8287;letter-spacing:-.01em;transition:color .15s}
+.utabs button[data-s=on],.dtabs button[data-s=on],.btabs button[data-s=on]{color:#fff;background:none}
+.utabs button[data-s=on]::after,.dtabs button[data-s=on]::after,.btabs button[data-s=on]::after{content:'';position:absolute;left:-4px;right:-4px;bottom:-1px;height:3px;border-radius:3px;background:var(--g)}
 .pp{border-top:1px solid var(--line);padding:10px 0}
 .pp:first-child{border-top:0;padding-top:0}
 .pp .ph{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
@@ -548,11 +551,8 @@ table.bx td:first-child,table.bx th:first-child{text-align:left;max-width:150px;
 .bet[data-st=won] .showsel{border-color:#2a5a1f}.bet[data-st=lost] .showsel{border-color:#5a2020}
 .showsel svg{transition:transform .2s}
 .showsel[data-s=on] svg{transform:rotate(180deg)}
-.btabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
-.btabs button{flex:none;padding:9px 15px;border-radius:20px;background:var(--pan2);border:1px solid var(--line);font-weight:700;font-size:14px;min-height:40px}
-.btabs button[data-s=on]{background:#fff;color:#000;border-color:#fff}
-.btabs button i{font-style:normal;margin-left:4px;color:var(--mute);font-weight:600}
-.btabs button[data-s=on] i{color:#555}
+.btabs{gap:22px}.btabs button{font-size:16px}
+.btabs button i{font-style:normal;margin-left:5px;color:var(--mute);font-weight:600;font-size:13px}
 </style>
 <style>
 .pcat{display:flex;gap:8px;overflow-x:auto;margin:2px 0 16px}
@@ -1301,7 +1301,7 @@ let sportTab='games';
 function dayLabel(t){const d=new Date(t),td=new Date();const a=new Date(td.getFullYear(),td.getMonth(),td.getDate()),b=new Date(d.getFullYear(),d.getMonth(),d.getDate());const n=Math.round((b-a)/86400000);return n===0?'Today':n===1?'Tomorrow':d.toLocaleDateString([],{weekday:'long',month:'short',day:'numeric'})}
 function vSport(sp){
  const hasF=sp!=='ufc';if(!hasF)sportTab='games';
- let h=banner()+`<h1 class="vt">${SP[sp].name}</h1>`+(hasF?`<div class="pcat"><button data-act="stab" data-k="games" data-s="${sportTab==='games'?'on':''}">Games</button><button data-act="stab" data-k="fut" data-s="${sportTab==='fut'?'on':''}">Futures</button></div>`:'');
+ let h=banner()+`<h1 class="vt">${SP[sp].name}</h1>`+(hasF?`<div class="utabs"><button data-act="stab" data-k="games" data-s="${sportTab==='games'?'on':''}">Games</button><button data-act="stab" data-k="fut" data-s="${sportTab==='fut'?'on':''}">Futures</button></div>`:'');
  if(sportTab==='fut')return h+futuresBody(sp)+note();
  const{L,U,F}=groups(sp);
  if(L.length)h+=`<h2 class="sec"><span class="livedot"></span>Live</h2>${lines(sp,L)}`;
@@ -1567,7 +1567,7 @@ const pc=v=>v>0?'pos':v<0?'neg':'';
 function mePub(){const ps=pubStats();return Object.assign({uid:S.uid,name:S.name||'You',pfp:S.pfp||'',me:true},ps)}
 function wkOf(p,cur){return p.wid===cur?p.wk:0}
 function lwOf(p,prev){return p.wid===prev?p.wk:p.lwid===prev?p.lw:0}
-let frTab='feed',FEED={t:0,posts:[],err:'',busy:false};
+let frTab='lb',FEED={t:0,posts:[],err:'',busy:false};
 async function loadFeed(force){
  if(!S.relay||!S.sync)return;if(FEED.busy||(!force&&Date.now()-FEED.t<30000))return;FEED.busy=true;
  try{const r=await fetch(S.relay+'/feed/'+S.sync,{cache:'no-store'});if(r.ok){const j=await r.json();FEED.posts=j.posts||[];FEED.err=''}else FEED.err=r.status===404?'The feed needs the newest relay code.':'Could not load the feed ('+r.status+')'}catch(e){FEED.err='Offline. The feed will load when you reconnect.'}
@@ -1610,11 +1610,11 @@ function postSheet(id){
 async function doPost(id){
  const b=S.bets.find(x=>x.id===id);if(!b)return;const cap=(($('#pcap')||{}).value||'').trim();$('#modal').hidden=true;
  try{await pushNow();const r=await fetch(S.relay+'/post/'+S.sync,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cap,bet:betSnap(b)})});const j=await r.json().catch(()=>({}));
-  if(r.ok){toast('Posted','Your friends can see it in their feed','info');frTab='feed';FEED.t=0;location.hash='friends';loadFeed(true)}else toast('Could not post',j.error||(r.status===404?'Update the relay code first':'Error '+r.status),'loss')}catch(e){toast('Could not post','Check your connection','loss')}
+  if(r.ok){toast('Posted','Your friends can see it in their feed','info');frTab='feed';FEED.t=0;location.hash='friends';render();loadFeed(true)}else toast('Could not post',j.error||(r.status===404?'Update the relay code first':'Error '+r.status),'loss')}catch(e){toast('Could not post','Check your connection','loss')}
 }
 function vFriends(){
  const now=Date.now(),cur=wkId(now),prev=wkId(weekStart(now)-3600000);
- let h=`<h1 class="vt">Friends</h1><div class="pcat ftabs"><button data-act="ftab" data-k="feed" data-s="${frTab==='feed'?'on':''}">Feed</button><button data-act="ftab" data-k="lb" data-s="${frTab==='lb'?'on':''}">Standings</button></div>`;
+ let h=`<h1 class="vt">Friends</h1><div class="utabs"><button data-act="ftab" data-k="lb" data-s="${frTab==='lb'?'on':''}">Standings</button><button data-act="ftab" data-k="feed" data-s="${frTab==='feed'?'on':''}">Feed</button></div>`;
  if(frTab==='feed')return h+feedBody()+note();
  if(!S.name)h+=`<div class="box"><h3>Pick a username</h3><div class="ufm">Friends find you by this name, and it shows on the weekly leaderboard. You can change it in Account.</div><div class="keyin"><input id="namein" maxlength="20" autocomplete="off" placeholder="Username" aria-label="Username"><button class="btn g" data-act="savename">Save</button></div></div>`;
  const all=[mePub(),...FRD.friends.filter(f=>f.uid!==S.uid)];
@@ -1969,7 +1969,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797312724';
+const APPV='1797312919';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
