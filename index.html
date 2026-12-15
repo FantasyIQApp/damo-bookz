@@ -161,9 +161,9 @@ main{padding-top:0}
 .dock{position:fixed;right:14px;left:14px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:45;display:flex;justify-content:flex-end;align-items:center;gap:8px;pointer-events:none;max-width:560px;margin:0 auto}
 .dock>*{pointer-events:auto}
 @media(min-width:1280px){.dock{bottom:20px;left:auto;right:auto;margin:0;left:max(16px,calc(50% - 724px))}}
-.balp{display:flex;align-items:center;gap:10px;padding:0 8px 0 22px;height:58px;border-radius:30px;background:var(--g);color:#000;box-shadow:0 8px 26px rgba(0,0,0,.5);font:800 21px/1 var(--sans);letter-spacing:-.02em}
+.balp{display:flex;align-items:center;gap:8px;padding:0 6px 0 16px;height:44px;border-radius:24px;background:var(--g);color:#000;box-shadow:0 8px 26px rgba(0,0,0,.5);font:800 16px/1 var(--sans);letter-spacing:-.01em}
 @media(max-width:1023px){.dock[data-s=slip] .balp{display:none}.dock[data-s=slip] .fab{flex:1;margin:0}}
-.balp .coin{width:42px;height:42px;font-size:19px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
+.balp .coin{width:32px;height:32px;font-size:15px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
 .balp b[data-s=up]{animation:pulse .9s}
 .fab{display:none}
 @media(max-width:1023px){
@@ -556,6 +556,19 @@ small.cap{display:block;text-transform:uppercase;letter-spacing:.08em;font-size:
 .chance[data-s=up] i{color:var(--g)}.chance[data-s=dn] i{color:var(--red)}
 .bsum{display:flex;align-items:center;gap:10px}.bsum>div{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
+<style>
+.shr{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#cfd3d6;background:rgba(255,255,255,.07);flex:none;margin-left:2px}
+.shr svg{width:17px;height:17px}
+.shr:hover{background:rgba(255,255,255,.14)}
+.shot{position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.86);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))}
+.shot[hidden]{display:none}
+.shot img{max-width:min(420px,100%);max-height:calc(100vh - 190px);border-radius:18px;box-shadow:0 20px 60px #000;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+.shot .sb2{display:flex;gap:8px;width:min(420px,100%)}
+.shot .sb2 button,.shot .sb2 a{flex:1;display:grid;place-items:center;padding:13px;border-radius:12px;font-weight:700;background:var(--pan3);min-height:48px;text-align:center}
+.shot .sb2 .g{background:var(--g);color:#000}
+.shot p{margin:0;color:var(--mute);font-size:13px}
+</style>
+<div class="shot" id="shot" hidden></div>
 <script>
 {
 /* ============ config ============ */
@@ -1184,7 +1197,7 @@ function betCard(b){const D=b.legs.reduce((m,L)=>m*dec(L.am),1),pot=r2(b.stake*D
  const hit=b.legs.filter(L=>L.res==='W').length;
  const sum=multi?`<div class="bsum"><div><b>${hit}/${b.legs.length} hit</b> · ${esc(b.legs.map(L=>legView(L).main).join(' · '))}</div><span data-bh="bp|${b.id}"></span></div>`:'';
  const tg=multi?`<button class="showsel" data-act="tglbet" data-id="${b.id}" data-s="${open?'on':''}">${open?'Hide selections':'Show selections'} ${CHEV}</button>`:'';
- return`<div class="bet" data-st="${st}"><div class="bh">${sgp?'<span class="sgp">SGP</span>':''}<b>${multi?b.legs.length+'-leg '+(sgp?'same game parlay':'parlay'):'Straight'}</b><span class="od">${fA(decToAm(D))}</span><span class="chip" data-s="${st}">${st==='cashed'?'Cashed out':st==='open'?(kind==='live'?'Live':'Upcoming'):st}</span></div>${sum}${tg}${open?b.legs.map((L,i)=>legRow(b,L,i)).join(''):''}${foot}</div>`}
+ return`<div class="bet" data-st="${st}"><div class="bh">${sgp?'<span class="sgp">SGP</span>':''}<b>${multi?b.legs.length+'-leg '+(sgp?'same game parlay':'parlay'):'Straight'}</b><span class="od">${fA(decToAm(D))}</span><span class="chip" data-s="${st}">${st==='cashed'?'Cashed out':st==='open'?(kind==='live'?'Live':'Upcoming'):st}</span><button class="shr" data-act="sharebet" data-id="${b.id}" aria-label="Share this slip"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${sum}${tg}${open?b.legs.map((L,i)=>legRow(b,L,i)).join(''):''}${foot}</div>`}
 function vBets(){
  const all=S.bets.slice().sort((a,b)=>{const ao=a.status==='open',bo=b.status==='open';if(ao!==bo)return ao?-1:1;return ao?b.ts-a.ts:(b.sts||0)-(a.sts||0)});
  const list=all.filter(b=>inTab(b,betTab));
@@ -1312,6 +1325,78 @@ async function pollBets(){
  await settleMissing();refresh();
 }
 
+/* ============ share a slip as an image ============ */
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function fit(x,t,w){t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'}
+async function slipImage(b){
+ try{await document.fonts.ready}catch(e){}
+ const F='Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+ const D=b.legs.reduce((m,L)=>m*dec(L.am),1),multi=b.legs.length>1,sgp=multi&&new Set(b.legs.map(L=>L.gid)).size<b.legs.length;
+ const st=b.status,kind=betKind(b),legs=b.legs.slice(0,8),more=b.legs.length-legs.length;
+ const W=1080,cw=900,cx=(W-cw)/2,legH=L=>barH(L)?214:132;
+ const bodyH=legs.reduce((s,L)=>s+legH(L),0)+(more?56:0);
+ const cardH=150+bodyH+150,H=Math.max(1350,cardH+420),cy=Math.round((H-cardH)/2)+40;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ const acc=st==='lost'?'#ff4f4f':st==='cashed'?'#f6c744':'#53d337';
+ // background
+ const bg=x.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#06110a');bg.addColorStop(.55,'#0b0c0d');bg.addColorStop(1,'#120a1c');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ let gl=x.createRadialGradient(W*.15,H*.12,0,W*.15,H*.12,W*.9);gl.addColorStop(0,acc+'55');gl.addColorStop(1,'transparent');x.fillStyle=gl;x.fillRect(0,0,W,H);
+ gl=x.createRadialGradient(W*.95,H*.95,0,W*.95,H*.95,W*.8);gl.addColorStop(0,sgp?'#7c3aed44':'#1d4ed833');gl.addColorStop(1,'transparent');x.fillStyle=gl;x.fillRect(0,0,W,H);
+ x.save();x.globalAlpha=.06;x.strokeStyle='#fff';x.lineWidth=2;for(let i=-H;i<W;i+=46){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.restore();
+ // logo
+ const ly=cy-110;x.fillStyle='#53d337';rr(x,W/2-150,ly,56,56,15);x.fill();
+ x.fillStyle='#000';x.font=`italic 900 40px ${F}`;x.textBaseline='middle';x.textAlign='center';x.fillText('D',W/2-122,ly+29);
+ x.textAlign='left';x.font=`italic 800 40px ${F}`;x.fillStyle='#fff';x.fillText('DAMO',W/2-80,ly+29);const dw=x.measureText('DAMO ').width;x.fillStyle='#53d337';x.fillText('BOOKZ',W/2-80+dw,ly+29);
+ // card
+ x.save();x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=60;x.shadowOffsetY=20;x.fillStyle='#18191a';rr(x,cx,cy,cw,cardH,36);x.fill();x.restore();
+ x.save();rr(x,cx,cy,cw,cardH,36);x.clip();x.fillStyle=acc;x.fillRect(cx,cy,10,cardH);
+ if(st==='won'||st==='lost'){const tg=x.createLinearGradient(0,cy,0,cy+cardH);tg.addColorStop(0,acc+'2e');tg.addColorStop(1,'transparent');x.fillStyle=tg;x.fillRect(cx,cy,cw,cardH)}x.restore();
+ // header
+ let y=cy+70,lx=cx+50;
+ if(sgp){const g2=x.createLinearGradient(lx,0,lx+96,0);g2.addColorStop(0,'#7c3aed');g2.addColorStop(1,'#f97316');x.fillStyle=g2;rr(x,lx,y-24,96,48,14);x.fill();x.fillStyle='#fff';x.font=`800 24px ${F}`;x.textAlign='center';x.fillText('SGP',lx+48,y+1);x.textAlign='left';lx+=116}
+ x.fillStyle='#fff';x.font=`700 38px ${F}`;x.fillText(fit(x,multi?b.legs.length+'-leg parlay':'Straight bet',470-(lx-cx-50)),lx,y);
+ const chip=st==='cashed'?'CASHED OUT':st==='open'?(kind==='live'?'LIVE':'OPEN'):st.toUpperCase();
+ x.font=`800 24px ${F}`;const chw=x.measureText(chip).width+36,chx=cx+cw-50-chw;x.fillStyle=st==='won'?'#53d337':st==='lost'?'#ff4f4f':st==='cashed'?'#f6c744':'#1f3a5c';rr(x,chx,y-24,chw,48,12);x.fill();
+ x.fillStyle=st==='won'||st==='cashed'?'#000':'#fff';x.textAlign='center';x.fillText(chip,chx+chw/2,y+1);
+ x.font=`800 38px ${F}`;x.fillStyle='#fff';x.textAlign='right';x.fillText(fA(decToAm(D)),chx-24,y+1);x.textAlign='left';
+ y+=60;x.fillStyle='#2c2f31';x.fillRect(cx+40,y,cw-80,2);y+=30;
+ // legs
+ for(let i=0;i<legs.length;i++){
+  const L=legs[i],v=legView(L),r=L.res,top=y,hh=legH(L);
+  if(i<legs.length-1||more){x.fillStyle='#2c2f31';x.fillRect(cx+67,top+46,3,hh-30)}
+  x.beginPath();x.arc(cx+68,top+24,17,0,Math.PI*2);
+  if(r==='W'){x.fillStyle='#53d337';x.fill();x.strokeStyle='#000';x.lineWidth=4;x.beginPath();x.moveTo(cx+60,top+24);x.lineTo(cx+66,top+30);x.lineTo(cx+77,top+17);x.stroke()}
+  else if(r==='L'){x.fillStyle='#ff4f4f';x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(cx+62,top+18);x.lineTo(cx+74,top+30);x.moveTo(cx+74,top+18);x.lineTo(cx+62,top+30);x.stroke()}
+  else{x.strokeStyle=r==='P'?'#9da3a8':'#5a5f64';x.lineWidth=4;x.stroke()}
+  x.fillStyle='#fff';x.font=`700 36px ${F}`;x.fillText(fit(x,v.main,560),cx+108,top+24);
+  x.fillStyle='#9da3a8';x.font=`700 26px ${F}`;x.textAlign='right';x.fillText(fA(L.am),cx+cw-50,top+24);x.textAlign='left';
+  x.fillStyle='#8b9096';x.font=`700 21px ${F}`;x.fillText(fit(x,v.sub.toUpperCase(),cw-180),cx+108,top+64);
+  let yy=top+96;
+  if(barH(L)){const cur=legCur(L),line=L.line,ou=L.mkt==='pp'?propParse(L.side).ou:L.side,over=ou==='o',max=Math.max(line*1.25,cur*1.06,1),bw=cw-180,bx=cx+108,pc=t=>clamp(t/max,0,1)*bw;
+   const ok=r?r==='W':over?cur>line:cur<=line,col=r==='L'||(!r&&!over&&cur>line)?'#ff4f4f':ok?'#53d337':'#e6e8ea';
+   yy+=10;x.fillStyle='#2a2d30';rr(x,bx,yy,bw,16,8);x.fill();x.fillStyle=col;rr(x,bx,yy,Math.max(16,pc(cur)),16,8);x.fill();x.fillStyle='#18191a';x.fillRect(bx+pc(line)-2,yy-2,4,20);
+   x.fillStyle=col;x.font=`800 26px ${F}`;x.textAlign='center';x.fillText(String(cur),clamp(bx+pc(cur),bx+20,bx+bw-20),yy-22);x.fillStyle='#9da3a8';x.font=`600 22px ${F}`;x.fillText(String(line),clamp(bx+pc(line),bx+24,bx+bw-24),yy+42);x.textAlign='left';yy+=62}
+  const g=getG(L.gid);x.fillStyle='#53d337';x.font=`600 22px ${F}`;let gt=L.mu;if(g&&g.sp!=='ufc'&&g.state!=='pre')gt+=`   ${g.a.ab} ${g.a.score} – ${g.h.score} ${g.h.ab}`+(g.state==='post'?'  Final':'');x.fillText(fit(x,gt,cw-180),cx+108,yy);
+  y+=hh;
+ }
+ if(more){x.fillStyle='#9da3a8';x.font=`600 24px ${F}`;x.fillText(`+${more} more selection${more>1?'s':''}`,cx+108,y+10);y+=56}
+ // footer
+ y=cy+cardH-120;x.fillStyle=st==='won'?'#163f10':st==='lost'?'#3a1515':'#222425';rr(x,cx+30,y,cw-60,90,22);x.fill();
+ const pot=r2(b.stake*D);let lab2,val2,c2='#fff';
+ if(st==='open'){const cv=cashVal(b);if(cv&&cv.v){lab2='Cash out';val2=money(cv.v);c2='#f6c744'}else{lab2='To pay';val2=money(pot);c2='#53d337'}}
+ else if(st==='cashed'){lab2='Cashed out';val2=money(b.payout||0);c2='#f6c744'}else if(st==='lost'){lab2='Paid';val2='$0.00';c2='#ff4f4f'}else{lab2=st==='push'?'Refunded':'Paid';val2=money(b.payout||0);c2='#53d337'}
+ x.font=`600 22px ${F}`;x.fillStyle='#9da3a8';x.fillText('Wager',cx+64,y+30);x.textAlign='right';x.fillText(lab2,cx+cw-64,y+30);
+ x.font=`800 34px ${F}`;x.fillStyle='#fff';x.textAlign='left';x.fillText(money(b.stake),cx+64,y+64);x.fillStyle=c2;x.textAlign='right';x.fillText(val2,cx+cw-64,y+64);x.textAlign='left';
+ x.textAlign='center';x.fillStyle='rgba(255,255,255,.45)';x.font=`600 22px ${F}`;x.fillText('Play money · '+new Date(b.ts).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'}),W/2,cy+cardH+60);x.textAlign='left';
+ return new Promise(res=>c.toBlob(res,'image/png'));
+}
+async function shareBet(id){
+ const b=S.bets.find(x=>x.id===id);if(!b)return;const blob=await slipImage(b);if(!blob)return;
+ const url=URL.createObjectURL(blob),file=new File([blob],'damo-bookz-slip.png',{type:'image/png'}),m=$('#shot');
+ const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
+ m.innerHTML=`<img src="${url}" alt="Your bet slip"><div class="sb2">${canShare?'<button class="g" data-act="shotshare">Share</button>':''}<a href="${url}" download="damo-bookz-slip.png" class="${canShare?'':'g'}">Save image</a><button data-act="shotclose">Close</button></div><p>You can also press and hold the image to save it.</p>`;
+ m.hidden=false;m._file=file;m._url=url;
+}
 /* ============ swipe to place ============ */
 {let drag=null;
  const sw=()=>$('#place');
@@ -1337,6 +1422,9 @@ document.addEventListener('click',e=>{
  else if(act==='openslip'){slip.open=true;renderSlip()}
  else if(act==='closeslip'){slip.open=false;renderSlip()}
  else if(act==='btab'){betTab=a.dataset.t;render()}
+ else if(act==='sharebet'){shareBet(a.dataset.id)}
+ else if(act==='shotshare'){const m=$('#shot');if(m._file)navigator.share({files:[m._file]}).catch(()=>{})}
+ else if(act==='shotclose'){const m=$('#shot');m.hidden=true;if(m._url)URL.revokeObjectURL(m._url);m.innerHTML=''}
  else if(act==='tglbet'){const b=S.bets.find(x=>x.id===a.dataset.id);if(b){const cur=betOpen[b.id]!=null?betOpen[b.id]:betKind(b)==='live';betOpen[b.id]=!cur;render()}}
  else if(act==='dtab'){detTab=a.dataset.t;render();pollDetail(true)}
  else if(act==='pfil'){propFil=a.dataset.k;render()}
