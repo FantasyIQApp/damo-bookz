@@ -506,6 +506,32 @@ table.bx td:first-child,table.bx th:first-child{text-align:left;max-width:150px;
 .pcat button{flex:none;padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;min-height:44px;color:#e6e8ea}
 .pcat button[data-s=on]{border-color:var(--g);color:var(--g);background:rgba(83,211,55,.1)}
 .psec{margin-bottom:18px}
+.phd.adj,.prw.adj{grid-template-columns:30px minmax(0,1fr) 32px minmax(0,96px) minmax(0,96px);gap:5px}
+@media(max-width:520px){.phd.adj,.prw.adj{grid-template-columns:30px minmax(0,1fr) 30px 76px 76px}.prw.adj .jer{display:none}}
+.ltg{width:30px!important;height:34px}
+.obs{display:contents}
+.ltg{width:34px;height:34px;border-radius:10px;border:1px solid #3a3d40;display:grid;place-items:center;color:#cfd3d6}
+.ltg svg{width:16px;height:16px}
+.ltg[data-s=on]{border-color:var(--g);color:var(--g);background:rgba(83,211,55,.1)}
+.psl{background:var(--pan3);border-radius:12px;padding:12px 16px 8px;margin:2px 0 8px}
+.lsw{margin:4px 0 12px}
+.psl .lsw{margin:0}
+.lsl{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;touch-action:none;margin:0;display:block}
+.lsl::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--g) var(--p),#3a3d40 var(--p))}
+.lsl::-moz-range-track{height:8px;border-radius:4px;background:#3a3d40}
+.lsl::-moz-range-progress{height:8px;border-radius:4px;background:var(--g)}
+.lsl::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:26px;border-radius:13px;background:#fff;margin-top:-9px;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.lsl::-moz-range-thumb{width:44px;height:26px;border-radius:13px;background:#fff;border:0}
+.lsx{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--mute);margin-top:4px}
+.lsx b{color:#fff;font-size:14px}
+.m2.alt{grid-template-columns:auto 1fr auto 1fr;align-items:center}
+.an{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;min-width:0}
+.an small{color:var(--mute);font-weight:600;margin-left:auto;font-size:12px}
+.ttr{padding:10px 0;border-top:1px solid #1f2123;display:flex;flex-direction:column;gap:8px}
+.ttr:first-of-type{border-top:0;padding-top:0}
+.ttr .lsw{margin:0}
+.wmh{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;margin:6px 0 8px}
+.wmg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-bottom:10px}
 .psec .shd{display:flex;align-items:center;gap:10px;padding:6px 0 10px;width:100%;text-align:left}
 .psec .shd b{flex:1;font-size:18px;font-weight:700}
 .psec .shd svg{transition:transform .2s;color:#cfd3d6}
@@ -617,6 +643,10 @@ const PCAT={
  nfl:[['td','Touchdowns',['player_anytime_td','player_1st_td','player_last_td','player_2plus_td','player_3plus_td']],['pass','Passing',['player_pass_yds','player_pass_tds','player_pass_completions','player_pass_attempts','player_pass_interceptions','player_pass_rush_yds']],['rush','Rushing',['player_rush_yds','player_rush_attempts','player_rush_longest','player_rush_tds']],['rec','Receiving',['player_reception_yds','player_receptions','player_reception_targets','player_reception_longest','player_reception_tds','player_rush_reception_yds']],['def','Defense',['player_sacks','player_solo_tackles','player_tackles_assists','player_defensive_interceptions']],['kick','Kicking',['player_field_goals_made','player_kicking_points','player_extra_points_made']]]};
 PCAT.cfb=PCAT.nfl;
 const PROPMK={};for(const sp of ['nba','nfl','cfb'])PROPMK[sp]=PCAT[sp].flatMap(c=>c[2]).map(k=>[k,PM[k]]);
+const ALTM={asp:1,atot:1,tt:1,wm:1};
+function ouOf(L){if(L.mkt==='pp')return propParse(L.side).ou;if(L.mkt==='tt')return L.side.split('~')[1];return L.side.split('~')[0]}
+const wmTxt=(lo,hi)=>hi>=999?lo+'+':lo===hi?String(lo):lo+'-'+hi;
+const WM=new Map();
 const TDKEYS={player_anytime_td:1,player_2plus_td:2,player_3plus_td:3};
 
 const START_BAL=20000, MAX_BET=10000, DAILY=1000, SOFT=880;
@@ -790,7 +820,7 @@ function matchPL(sp,ev){
  return null;
 }
 function pickBook(bms){if(!bms||!bms.length)return null;return bms.find(b=>b.key==='draftkings')||bms.find(b=>b.key==='fanduel')||bms[0]}
-function mainMk(bk,key){const ms=(bk.markets||[]).filter(m=>m.key===key&&(m.period==null||m.period===''||m.period==='full_game'||m.period==='game'));return ms.find(m=>m.line_type==='main')||ms.find(m=>!m.line_type)||ms[0]||null}
+function mainMk(bk,key){const ms=(bk.markets||[]).filter(m=>m.key===key&&!m.team&&(m.period==null||m.period===''||m.period==='full_game'||m.period==='game'));return ms.find(m=>m.line_type==='main')||ms.find(m=>!m.line_type)||ms[0]||null}
 function parseLines(sp,gid,ev){
  const bk=pickBook(ev.bookmakers);if(!bk)return;
  const g=G.get(gid);const L={t:Date.now(),book:bk.title||bk.key,live:!!ev.live};
@@ -799,6 +829,18 @@ function parseLines(sp,gid,ev){
  const h2h=mainMk(bk,'h2h');if(h2h&&h2h.outcomes&&h2h.outcomes.length>=2){const ho=h2h.outcomes.find(isHome),ao=h2h.outcomes.find(o=>o!==ho&&nrm(o.name)!=='draw');if(ho&&ao)L.ml={h:ho.price,a:ao.price,sus:!!h2h.suspended_at}}
  const spd=mainMk(bk,'spreads');if(spd&&spd.outcomes){const ho=spd.outcomes.find(isHome),ao=spd.outcomes.find(o=>o!==ho);if(ho&&ao&&ho.point!=null)L.sp={h:{pt:+ho.point,pr:ho.price},a:{pt:+ao.point,pr:ao.price},sus:!!spd.suspended_at}}
  const tot=mainMk(bk,'totals');if(tot&&tot.outcomes){const o=tot.outcomes.find(x=>/^over$/i.test(x.name)),u=tot.outcomes.find(x=>/^under$/i.test(x.name));if(o&&u&&o.point!=null)L.tot={pt:+o.point,o:o.price,u:u.price,sus:!!tot.suspended_at}}
+ if(sp!=='ufc'&&g){
+  const full=m=>m.period==null||m.period===''||m.period==='full_game'||m.period==='game';
+  const asp=new Map(),atot=new Map(),tt={h:new Map(),a:new Map()};
+  const tmSide=n=>{const x=nrm(n||'');if(!x)return null;if(x===nrm(ev.home_team)||x.endsWith(nrm(g.h.nick)))return'h';if(x===nrm(ev.away_team)||x.endsWith(nrm(g.a.nick)))return'a';return null};
+  for(const m of bk.markets||[]){if(!full(m)||!m.outcomes)continue;const sus=!!m.suspended_at,main=m.line_type!=='alternate';
+   if(m.key==='spreads'&&!m.team){const ho=m.outcomes.find(isHome),ao=m.outcomes.find(o=>o!==ho);if(!ho||!ao||ho.point==null)continue;const k=+ho.point;if(!asp.has(k)||main)asp.set(k,{pt:k,h:ho.price,a:ao.price,sus,main})}
+   else if(m.key==='totals'){const o=m.outcomes.find(x=>/^over$/i.test(x.name)),u=m.outcomes.find(x=>/^under$/i.test(x.name));if(!o||!u||o.point==null)continue;const e={pt:+o.point,o:o.price,u:u.price,sus,main};
+    if(!m.team){if(!atot.has(e.pt)||main)atot.set(e.pt,e)}else{const t=tmSide(m.team);if(t&&(!tt[t].has(e.pt)||main))tt[t].set(e.pt,e)}}
+  }
+  const srt=mp=>[...mp.values()].sort((x,y)=>x.pt-y.pt);
+  L.asp=srt(asp);L.atot=srt(atot);L.tt={h:srt(tt.h),a:srt(tt.a)};
+ }
  if(sp==='ufc'&&g){ // map home/away to fighters A/B
   const hn=nrm(ev.home_team),aIsHome=hn===nrm(g.A.name)||hn.endsWith(nrm(g.A.last));L.ufcAHome=aIsHome;
  }
@@ -830,6 +872,21 @@ async function loadProps(g){
  for(const p of players.values())for(const k in p.ms)p.ms[k].sort((a,b)=>a.n-b.n);
  const list=[...players.values()].filter(p=>Object.keys(p.mk).length||Object.keys(p.ms).length).sort((a,b)=>a.name.localeCompare(b.name));
  PROPS.set(g.gid,{t:Date.now(),list,book:bk&&(bk.title||bk.key)});
+}
+
+async function loadWM(g){
+ const evId=PLID.get(g.gid);if(!evId)return;
+ const d=await plGet(SP[g.sp].pl+'/events/'+evId+'/odds',{markets:'winning_margin',bookmakers:'draftkings'});
+ const bk=pickBook(d&&d.bookmakers);const m=bk&&(bk.markets||[]).find(x=>x.key==='winning_margin'&&(!x.period||x.period==='full_game'||x.period==='game'));
+ const list=[];
+ if(m)for(const o of m.outcomes||[]){const n=o.name||'';let tm=null,lo,hi;
+  if(/^(draw|tie)\b/i.test(n)){tm='t';lo=0;hi=0}
+  else{const r=/^(.*?)\s+by\s+(\d+)\s*(?:-|to)\s*(\d+)/i.exec(n)||/^(.*?)\s+by\s+(\d+)\s*(\+|or more)/i.exec(n)||/^(.*?)\s+by\s+(\d+)\b/i.exec(n);if(!r)continue;const x=nrm(r[1]);
+   tm=x.endsWith(nrm(g.h.nick))||x===nrm(g.h.name)?'h':x.endsWith(nrm(g.a.nick))||x===nrm(g.a.name)?'a':null;lo=+r[2];hi=r[3]==null?lo:/^\d+$/.test(r[3])?+r[3]:999}
+  if(tm&&o.price!=null)list.push({tm,lo,hi,pr:o.price,sus:!!m.suspended_at})}
+ list.sort((a,b)=>a.lo-b.lo);
+ const ov=list.reduce((t,x)=>t+imp(x.pr),0)||1;
+ WM.set(g.gid,{t:Date.now(),list,ov:Math.max(1,ov)});
 }
 
 /* ============ game state helpers ============ */
@@ -874,6 +931,11 @@ function quote(g,mkt,side){
  if(mkt==='ml'){if(!L.ml)return OFF;const am=side==='h'?L.ml.h:L.ml.a;if(am==null)return OFF;return{am,p:side==='h'?noVig(L.ml.h,L.ml.a):noVig(L.ml.a,L.ml.h),sus:L.ml.sus||stale||recent}}
  if(mkt==='sp'){if(!L.sp)return OFF;const o=L.sp[side];return{line:o.pt,am:o.pr,p:noVig(o.pr,L.sp[side==='h'?'a':'h'].pr),sus:L.sp.sus||stale||recent}}
  if(mkt==='tot'){if(!L.tot)return OFF;const am=side==='o'?L.tot.o:L.tot.u;return{line:L.tot.pt,am,p:side==='o'?noVig(L.tot.o,L.tot.u):noVig(L.tot.u,L.tot.o),sus:L.tot.sus||stale||recent}}
+ const sx=side.split('~');
+ if(mkt==='asp'){const t=sx[0],v=+sx[1],hp=t==='h'?v:-v,e=(L.asp||[]).find(x=>x.pt===hp);if(!e)return OFF;const am=t==='h'?e.h:e.a,ot=t==='h'?e.a:e.h;return{line:v,am,p:noVig(am,ot),sus:e.sus||stale||recent}}
+ if(mkt==='atot'){const t=sx[0],v=+sx[1],e=(L.atot||[]).find(x=>x.pt===v);if(!e)return OFF;const am=t==='o'?e.o:e.u;return{line:v,am,p:t==='o'?noVig(e.o,e.u):noVig(e.u,e.o),sus:e.sus||stale||recent}}
+ if(mkt==='tt'){const t=sx[0],ou=sx[1],v=+sx[2],e=((L.tt&&L.tt[t])||[]).find(x=>x.pt===v);if(!e)return OFF;if(live&&ou==='o'&&(t==='h'?g.h.score:g.a.score)>v)return OFF;const am=ou==='o'?e.o:e.u;return{line:v,am,p:ou==='o'?noVig(e.o,e.u):noVig(e.u,e.o),sus:e.sus||stale||recent}}
+ if(mkt==='wm'){const W=WM.get(g.gid);if(!W)return OFF;const e=W.list.find(x=>x.tm+'~'+x.lo+'~'+x.hi===side);if(!e)return OFF;const live2=live&&Date.now()-W.t>240000;return{am:e.pr,p:clamp(imp(e.pr)/W.ov,.005,.99),sus:e.sus||live2||recent}}
  return OFF;
 }
 function propParse(side){const i1=side.indexOf('~'),i2=side.lastIndexOf('~');return{key:side.slice(0,i1),pk:side.slice(i1+1,i2),ou:side.slice(i2+1)}}
@@ -934,11 +996,21 @@ function pLeg(L){
   const P=PROPS.get(g.gid),pl=P&&P.list.find(x=>nrm(x.name)===pk),m=pl&&pl.mk[key];if(!m)return null;
   const pm=noVig(m.o,m.u),sd=Math.max(1.2,.28*Math.max(m.line,3)),mu=m.line+sd*invPhi(pm);const po=1-Phi((L.line-mu)/sd);return ou==='o'?po:1-po;
  }
+ if(ALTM[L.mkt])return pLegAlt(g,L);
  const q=quote(g,L.mkt,L.side);if(q.off)return null;
  if(L.mkt==='ml'||g.sp==='ufc')return q.p;
  const c=SP[g.sp],rem=Math.max(remFrac(g),.01);
  if(L.mkt==='sp'){const sd=c.sd*Math.sqrt(rem),mu=sd*invPhi(q.p)-q.line;return Phi((mu+L.line)/sd)}
  if(L.mkt==='tot'){const sd=c.sdT*Math.sqrt(rem);const pOver=L.side==='o'?q.p:1-q.p;const mu=q.line+sd*invPhi(pOver);const po=1-Phi((L.line-mu)/sd);return L.side==='o'?po:1-po}
+ return null;
+}
+function pLegAlt(g,L){
+ if(L.mkt==='wm'){const q=quote(g,'wm',L.side);return q.off||q.sus?null:q.p}
+ const q=quote(g,L.mkt,L.side);if(!q.off&&!q.sus)return q.p;
+ const c=SP[g.sp],rem=Math.max(remFrac(g),.01),sx=L.side.split('~');
+ if(L.mkt==='asp'){const t=sx[0],m=quote(g,'sp',t);if(m.off)return null;const sd=c.sd*Math.sqrt(rem),mu=sd*invPhi(m.p)-m.line;return Phi((mu+L.line)/sd)}
+ if(L.mkt==='atot'){const m=quote(g,'tot','o');if(m.off)return null;const sd=c.sdT*Math.sqrt(rem),mu=m.line+sd*invPhi(m.p),po=1-Phi((L.line-mu)/sd);return sx[0]==='o'?po:1-po}
+ if(L.mkt==='tt'){const t=sx[0],ou=sx[1],lt=(LINES.get(g.gid)||{}).tt,arr=lt&&lt[t];if(!arr||!arr.length)return null;const e=arr.find(x=>x.main)||arr.reduce((b,x)=>Math.abs(noVig(x.o,x.u)-.5)<Math.abs(noVig(b.o,b.u)-.5)?x:b);const sd=c.sdT*.7*Math.sqrt(rem),mu=e.pt+sd*invPhi(noVig(e.o,e.u)),po=1-Phi((L.line-mu)/sd);if(g.state==='in'&&(t==='h'?g.h.score:g.a.score)>L.line)return ou==='o'?1:0;return ou==='o'?po:1-po}
  return null;
 }
 function result(L){
@@ -955,11 +1027,17 @@ function result(L){
   const v=boxVal(g,key,pk);if(ou[0]==='m')return v>=L.line?'W':'L';
   if(v===L.line)return'P';return(v>L.line)===(ou==='o')?'W':'L';
  }
+ if(g.state==='in'&&g.sp!=='ufc'){const sx=L.side.split('~');if(L.mkt==='tt'&&(sx[0]==='h'?g.h.score:g.a.score)>L.line)return sx[1]==='o'?'W':'L';if(L.mkt==='atot'&&g.h.score+g.a.score>L.line)return sx[0]==='o'?'W':'L';if(L.mkt==='tot'&&g.h.score+g.a.score>L.line)return L.side==='o'?'W':'L'}
  if(g.state!=='post')return null;if(!g.done)return'P';
  if(g.sp==='ufc'){if(!g.A.win&&!g.B.win)return'P';return(L.side==='a'?g.A.win:g.B.win)?'W':'L'}
  const H=g.h.score,A=g.a.score,t=L.side;
  if(L.mkt==='ml')return H===A?'P':(t==='h'?H>A:A>H)?'W':'L';
  if(L.mkt==='sp'){const v=(t==='h'?H-A:A-H)+L.line;return v>0?'W':v<0?'L':'P'}
+ if(ALTM[L.mkt]){const sx=t.split('~');
+  if(L.mkt==='asp'){const v=(sx[0]==='h'?H-A:A-H)+L.line;return v>0?'W':v<0?'L':'P'}
+  if(L.mkt==='atot'){const v=H+A-L.line;if(v===0)return'P';return(v>0)===(sx[0]==='o')?'W':'L'}
+  if(L.mkt==='tt'){const v=(sx[0]==='h'?H:A)-L.line;if(v===0)return'P';return(v>0)===(sx[1]==='o')?'W':'L'}
+  if(L.mkt==='wm'){const lo=+sx[1],hi=+sx[2];if(sx[0]==='t')return H===A?'W':'L';const d=sx[0]==='h'?H-A:A-H;return d>=lo&&d<=hi?'W':'L'}}
  const v=H+A-L.line;if(v===0)return'P';return(v>0)===(t==='o')?'W':'L';
 }
 function legInfo(g,mkt,side,q){
@@ -970,6 +1048,11 @@ function legInfo(g,mkt,side,q){
   if(ou==='y')return{label:`${nm} ${lab}`,sub:'Player prop · '+lab,mu,pname:nm};
   if(ou[0]==='m')return{label:`${nm} ${q.line}+ ${lab.toLowerCase()}`,sub:'Alt line · '+lab,mu,pname:nm};
   return{label:`${nm} ${ou==='o'?'Over':'Under'} ${q.line} ${lab.toLowerCase()}`,sub:'Player prop · '+lab,mu,pname:nm}}
+ if(ALTM[mkt]){const sx=side.split('~'),T=sx[0]==='h'?g.h:g.a;
+  if(mkt==='asp')return{label:`${T.ab} ${fL(+sx[1])}`,sub:'Alt spread',mu};
+  if(mkt==='atot')return{label:`${sx[0]==='o'?'Over':'Under'} ${sx[1]}`,sub:'Alt total points',mu};
+  if(mkt==='tt')return{label:`${T.ab} ${sx[1]==='o'?'Over':'Under'} ${sx[2]}`,sub:'Team total points',mu};
+  if(mkt==='wm')return{label:sx[0]==='t'?'Tie':`${T.ab} by ${wmTxt(+sx[1],+sx[2])}`,sub:'Winning margin',mu}}
  const tm=side==='h'?g.h:g.a;
  if(mkt==='ml')return{label:tm.name,sub:'Moneyline',mu};
  if(mkt==='sp')return{label:`${tm.ab} ${fL(q.line)}`,sub:'Spread',mu};
@@ -1022,7 +1105,7 @@ function toggleSel(key){
  slip.err='';slip.state='';slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';
  renderSlip();patch();
 }
-function legGroup(l){if(l.mkt==='pp'){const q=propParse(l.side);return l.gid+'|pp|'+q.key+'|'+q.pk}return l.gid+'|'+l.mkt}
+function legGroup(l){if(l.mkt==='pp'){const q=propParse(l.side);return l.gid+'|pp|'+q.key+'|'+q.pk}if(l.mkt==='asp')return l.gid+'|sp';if(l.mkt==='atot')return l.gid+'|tot';if(l.mkt==='tt')return l.gid+'|tt|'+l.side[0];return l.gid+'|'+l.mkt}
 function parlayOK(){if(slip.legs.length<2||slip.legs.some(l=>l.mkt==='fut'))return false;return new Set(slip.legs.map(legGroup)).size===slip.legs.length}
 function isSGP(){return new Set(slip.legs.map(l=>l.gid)).size<slip.legs.length}
 const slipQ=l=>quote(getG(l.gid),l.mkt,l.side);
@@ -1171,7 +1254,7 @@ function vGame(gid){
  const sb=`<section class="sb" style="--c1:${esc(g.a.color)};--c2:${esc(g.h.color)}"><div class="sbg"><div class="sbt">${badge(g.a)}<div class="nm">${esc(g.a.loc)}<small>${esc(g.a.nick)} · ${esc(g.a.rec)}</small></div></div><div class="sbm"><div class="scs"><span data-b="sc|${g.gid}|a"></span><span>–</span><span data-b="sc|${g.gid}|h"></span></div><div class="st" data-b="st|${g.gid}"></div></div><div class="sbt r">${badge(g.h)}<div class="nm">${esc(g.h.loc)}<small>${esc(g.h.nick)} · ${esc(g.h.rec)}</small></div></div></div></section>`;
  const tabs=`<div class="dtabs"><button data-act="dtab" data-t="lines" data-s="${detTab==='lines'?'on':''}">Game lines</button>${PROPMK[g.sp]?`<button data-act="dtab" data-t="props" data-s="${detTab==='props'?'on':''}">Player props</button>`:''}<button data-act="dtab" data-t="stats" data-s="${detTab==='stats'?'on':''}">Box score</button></div>`;
  let main='';
- if(detTab==='lines')main=`<div class="box"><h3>Game lines<small data-b="src|${g.gid}"></small></h3><div class="mk"><span></span><span class="h">Spread</span><span class="h">Total</span><span class="h">Money</span><span class="n">${badge(g.a,1)}<span>${esc(g.a.ab)}</span></span>${ob(g.gid,'sp','a')}${ob(g.gid,'tot','o')}${ob(g.gid,'ml','a')}<span class="n">${badge(g.h,1)}<span>${esc(g.h.ab)}</span></span>${ob(g.gid,'sp','h')}${ob(g.gid,'tot','u')}${ob(g.gid,'ml','h')}</div></div>`;
+ if(detTab==='lines')main=`<div class="box"><h3>Game lines<small data-b="src|${g.gid}"></small></h3><div class="mk"><span></span><span class="h">Spread</span><span class="h">Total</span><span class="h">Money</span><span class="n">${badge(g.a,1)}<span>${esc(g.a.ab)}</span></span>${ob(g.gid,'sp','a')}${ob(g.gid,'tot','o')}${ob(g.gid,'ml','a')}<span class="n">${badge(g.h,1)}<span>${esc(g.h.ab)}</span></span>${ob(g.gid,'sp','h')}${ob(g.gid,'tot','u')}${ob(g.gid,'ml','h')}</div></div><div data-bh="glx|${g.gid}" style="display:flex;flex-direction:column;gap:14px"></div>`;
  else if(detTab==='props')main=`<div class="ufm" style="text-align:right;margin:-4px 0 6px" data-b="psrc|${g.gid}"></div><div data-bh="props|${g.gid}"></div>`;
  else main=`<div class="box"><h3>Box score</h3><div class="scroll" data-bh="box|${g.gid}"></div></div>`;
  const trk=`<div class="box"><h3>${g.sp==='nba'?'Last play':'Live field'}<small data-b="dsit|${g.gid}"></small></h3><div data-bh="trk|${g.gid}"></div></div>`;
@@ -1196,6 +1279,44 @@ function jerseyH(g,meta){
  return`<span class="jer"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="${shape}" fill="${esc(c)}" stroke="rgba(255,255,255,.22)" stroke-width="1"/>${sleeve}${num?`<text x="24" y="${g.sp==='nba'?32:31}" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="${num.length>1?14:16}" fill="${tc}">${num}</text>`:''}</svg>${t&&okUrl(t.logo)?`<img src="${esc(t.logo.replace('/500/','/500-dark/'))}" data-fb="${esc(t.logo)}" alt="">`:''}</span>`;
 }
 const propAlt=new Set();
+/* ===== line sliders ===== */
+const SL=new Map(),slOpen=new Set();let SLD=false;
+function slIdx(key,lines,def){const v=SL.has(key)?SL.get(key):def;let bi=0,bd=1e9;lines.forEach((x,i)=>{const d=Math.abs(x-v);if(d<bd){bd=d;bi=i}});return bi}
+const fmtN=v=>String(Math.round(v*10)/10);
+function sliderH(key,lines,i,fmt){fmt=fmt||fmtN;const pc=lines.length>1?i/(lines.length-1)*100:50;return`<div class="lsw"><input type="range" class="lsl" min="0" max="${lines.length-1}" step="1" value="${i}" data-sl="${esc(key)}" data-lines="${esc(lines.join(','))}" style="--p:${pc}%" aria-label="Adjust line"><div class="lsx"><span>${esc(fmt(lines[0]))}</span><b data-slv="${esc(key)}">${esc(fmt(lines[i]))}</b><span>${esc(fmt(lines[lines.length-1]))}</span></div></div>`}
+const LOCKB=lbl=>`<button class="ob" data-s="off" disabled><i>${esc(lbl)}</i><b>${LOCK}</b></button>`;
+/* player prop: main O/U line + N+ milestones as overs */
+function propLines(pl,k){const m=pl.mk[k],set=new Map();if(m&&m.line!=null)set.set(m.line,'main');for(const r of pl.ms[k]||[]){const v=r.n-.5;if(!set.has(v))set.set(v,'m'+r.n)}return[...set.keys()].sort((a,b)=>a-b)}
+function propBtns(g,k,pk,pl,lines){const m=pl.mk[k],key=g.gid+'|'+k+'|'+pk,v=lines[slIdx(key,lines,m&&m.line!=null?m.line:lines[0])];
+ if(m&&m.line!=null&&v===m.line)return ob(g.gid,'pp',k+'~'+pk+'~o')+ob(g.gid,'pp',k+'~'+pk+'~u');
+ const n=Math.round(v+.5);return ob(g.gid,'pp',k+'~'+pk+'~m'+n,'O '+fmtN(v))+LOCKB('U '+fmtN(v))}
+function slBtns(key){
+ const p=key.split('|'),g=getG(p[0]);if(!g)return'';
+ if(p[1]==='asp'||p[1]==='atot'||p[1]==='tt'){const L=LINES.get(g.gid);if(!L)return'';const ab=t=>`<div class="an">${badge(t,1)}<span>${esc(t.ab)}</span></div>`;
+  if(p[1]==='asp'){const lines=L.asp.map(x=>x.pt),hp=lines[slIdx(key,lines,L.sp?L.sp.h.pt:lines[0])];return ab(g.a)+ob(g.gid,'asp','a~'+(-hp),fL(-hp))+ab(g.h)+ob(g.gid,'asp','h~'+hp,fL(hp))}
+  if(p[1]==='atot'){const lines=L.atot.map(x=>x.pt),v=lines[slIdx(key,lines,L.tot?L.tot.pt:lines[0])];return ob(g.gid,'atot','o~'+v,'Over '+v)+ob(g.gid,'atot','u~'+v,'Under '+v)}
+  const t=p[2],arr=L.tt[t],lines=arr.map(x=>x.pt),mn=(arr.find(x=>x.main)||arr[Math.floor(arr.length/2)]).pt,v=lines[slIdx(key,lines,mn)];return ob(g.gid,'tt',t+'~o~'+v,'Over '+v)+ob(g.gid,'tt',t+'~u~'+v,'Under '+v)}
+ const k=p[1],pk=p.slice(2).join('|'),P=PROPS.get(g.gid),pl=P&&P.list.find(x=>nrm(x.name)===pk);if(!pl)return'';return propBtns(g,k,pk,pl,propLines(pl,k));
+}
+function glxH(g){
+ const L=LINES.get(g.gid);if(!L)return'';let h='';
+ const ab=t=>`${badge(t,1)}<span>${esc(t.ab)}</span>`;
+ if(L.asp&&L.asp.length>1){const key=g.gid+'|asp',lines=L.asp.map(x=>x.pt),mn=L.sp?L.sp.h.pt:lines[0],i=slIdx(key,lines,mn),hp=lines[i];
+  h+=`<div class="box"><h3>Alternate spread<small>${L.asp.length} lines</small></h3>${sliderH(key,lines,i,v=>g.h.ab+' '+fL(v))}<div class="m2 alt" data-obs="${esc(key)}">${slBtns(key)}</div></div>`}
+ if(L.atot&&L.atot.length>1){const key=g.gid+'|atot',lines=L.atot.map(x=>x.pt),i=slIdx(key,lines,L.tot?L.tot.pt:lines[0]),v=lines[i];
+  h+=`<div class="box"><h3>Alternate total<small>${L.atot.length} lines</small></h3>${sliderH(key,lines,i)}<div class="m2" data-obs="${esc(key)}">${slBtns(key)}</div></div>`}
+ if(L.tt&&(L.tt.h.length||L.tt.a.length)){h+=`<div class="box"><h3>Team total points</h3>`;
+  for(const t of ['a','h']){const arr=L.tt[t];if(!arr.length)continue;const T=t==='h'?g.h:g.a,key=g.gid+'|tt|'+t,lines=arr.map(x=>x.pt),mn=(arr.find(x=>x.main)||arr[Math.floor(arr.length/2)]).pt,i=slIdx(key,lines,mn),v=lines[i];
+   h+=`<div class="ttr"><div class="an">${ab(T)}<small>${g.state==='pre'?'':T.score+' so far'}</small></div>${lines.length>1?sliderH(key,lines,i):''}<div class="m2" data-obs="${esc(key)}">${slBtns(key)}</div></div>`}
+  h+='</div>'}
+ const W=WM.get(g.gid);
+ if(W&&W.list.length){h+=`<div class="box"><h3>Winning margin</h3>`;
+  for(const t of ['a','h']){const xs=W.list.filter(x=>x.tm===t);if(!xs.length)continue;const T=t==='h'?g.h:g.a;h+=`<div class="wmh">${ab(T)} wins by</div><div class="wmg">${xs.map(x=>ob(g.gid,'wm',x.tm+'~'+x.lo+'~'+x.hi,wmTxt(x.lo,x.hi))).join('')}</div>`}
+  const tie=W.list.find(x=>x.tm==='t');if(tie)h+=`<div class="wmg">${ob(g.gid,'wm','t~0~0','Tie')}</div>`;
+  h+='</div>'}
+ else if(g.state!=='post'&&(S.key||S.relay))h+='';
+ return h;
+}
 function propsH(g){
  const P=PROPS.get(g.gid);
  if(!S.key&&!S.relay)return'<div class="ufm">Add your lines relay in Account → Settings to load real props.</div>';
@@ -1229,9 +1350,12 @@ function propsH(g){
     h+=`<div class="prw one"><span class="pl">${jerseyH(g,meta)}<span class="pn"><b>${esc(pl.name)}</b><small>${esc([meta.t?meta.t.ab:'',meta.pos].filter(Boolean).join(' · '))}</small></span></span><span class="cur">${cur!=null?cur:'–'}</span>${ob(g.gid,'pp',k+'~'+pk+'~y')}</div>`}
   }else{
    pls=P.list.filter(p=>p.mk[k]&&p.mk[k].line!=null).sort((a,b)=>b.mk[k].line-a.mk[k].line);
-   h+=`<div class="phd"><span></span><span></span><span>OVER</span><span>UNDER</span></div>`;
-   for(const pl of pls.slice(0,30)){const pk=nrm(pl.name),meta=pMeta(g,pl),cur=g.state==='in'?boxVal(g,k,pk):null,m=pl.mk[k],hot=cur!=null&&cur>m.line*.6;
-    h+=`<div class="prw"><span class="pl">${jerseyH(g,meta)}<span class="pn"><b>${esc(pl.name)}</b><small>${esc([meta.t?meta.t.ab:'',meta.pos].filter(Boolean).join(' · '))}</small></span></span><span class="cur"${hot?' data-s="hot"':''}>${cur!=null?cur:'0'}</span>${ob(g.gid,'pp',k+'~'+pk+'~o')+ob(g.gid,'pp',k+'~'+pk+'~u')}</div>`}
+   const adj=pls.some(pl=>propLines(pl,k).length>1);
+   h+=`<div class="phd${adj?' adj':''}">${adj?'<span></span>':''}<span></span><span></span><span>OVER</span><span>UNDER</span></div>`;
+   for(const pl of pls.slice(0,30)){const pk=nrm(pl.name),meta=pMeta(g,pl),cur=g.state==='in'?boxVal(g,k,pk):null,m=pl.mk[k],hot=cur!=null&&cur>m.line*.6,lines=propLines(pl,k),skey=g.gid+'|'+k+'|'+pk,op=slOpen.has(skey)&&lines.length>1;
+    const tg=adj?(lines.length>1?`<button class="ltg" data-act="ltg" data-k="${esc(skey)}" data-s="${op?'on':''}" aria-label="Adjust line"><svg viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:'<span></span>'):'';
+    h+=`<div class="prw${adj?' adj':''}">${tg}<span class="pl">${jerseyH(g,meta)}<span class="pn"><b>${esc(pl.name)}</b><small>${esc([meta.t?meta.t.ab:'',meta.pos].filter(Boolean).join(' · '))}</small></span></span><span class="cur"${hot?' data-s="hot"':''}>${cur!=null?cur:'0'}</span><span class="obs" data-obs="${esc(skey)}">${propBtns(g,k,pk,pl,lines)}</span></div>`;
+    if(op)h+=`<div class="psl">${sliderH(skey,lines,slIdx(skey,lines,m.line))}</div>`}
   }
   h+='</div></div>';
  }
@@ -1288,12 +1412,13 @@ function legView(L){
 function legCur(L){
  if(L.val!=null)return L.val;const g=getG(L.gid);if(!g||g.state==='pre')return null;
  if(L.mkt==='pp'){const{key,pk}=propParse(L.side);return boxVal(g,key,pk)}
- if(L.mkt==='tot')return g.h.score+g.a.score;
+ if(L.mkt==='tot'||L.mkt==='atot')return g.h.score+g.a.score;
+ if(L.mkt==='tt')return L.side[0]==='h'?g.h.score:g.a.score;
  return null;
 }
 function barH(L){
- if(L.mkt!=='pp'&&L.mkt!=='tot')return'';
- const pr=L.mkt==='pp'?propParse(L.side):{key:'',ou:L.side};if(pr.ou==='y')return'';
+ if(L.mkt!=='pp'&&L.mkt!=='tot'&&L.mkt!=='atot'&&L.mkt!=='tt')return'';
+ const pr=L.mkt==='pp'?propParse(L.side):{key:'',ou:ouOf(L)};if(pr.ou==='y')return'';
  const cur=legCur(L);if(cur==null)return'';
  const ms=pr.ou[0]==='m',line=ms?L.line-.5:L.line,over=pr.ou==='o'||ms,max=Math.max(line*1.25,cur*1.06,1),pc=v=>clamp(v/max*100,0,100);
  const st=L.res?(L.res==='W'?'w':L.res==='L'?'l':'p'):over?(cur>line?'w':'n'):(cur>line?'l':'w');
@@ -1368,12 +1493,12 @@ function bindHtml(k){
   let ex='';if(L.mkt==='pp'){const g=getG(L.gid);const{key,pk}=propParse(L.side);const v=g&&g.state==='in'?boxVal(g,key,pk):null;if(v!=null)ex=` · ${v} so far`}
   return`<div class="sbar"><span style="width:${pc}%;background:${pc>=50?'var(--g)':pc>=25?'var(--or)':'var(--red)'}"></span></div><small>${pc}% to hit right now${ex}</small>`}
  const g=getG(p[1]);if(!g)return'';
- switch(p[0]){case'props':return propsH(g);case'box':return boxH(g);case'trk':return trkH(g);case'wp':return wpH(g);case'ls':return lsH(g);case'feed':return feedH(g)}return'';
+ switch(p[0]){case'glx':return glxH(g);case'props':return propsH(g);case'box':return boxH(g);case'trk':return trkH(g);case'wp':return wpH(g);case'ls':return lsH(g);case'feed':return feedH(g)}return'';
 }
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" aria-label="Locked"><path fill="currentColor" d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>';
 function patch(){
  for(const el of document.querySelectorAll('[data-b]')){const v=bindVal(el.dataset.b);if(typeof v==='string'){if(el.textContent!==v)el.textContent=v}else{if(v.t!==undefined&&el.textContent!==v.t)el.textContent=v.t;if(v.s!==undefined&&el.dataset.s!==v.s)el.dataset.s=v.s;if(v.d!==undefined)el.disabled=!!v.d}}
- for(const el of document.querySelectorAll('[data-bh]')){const h=bindHtml(el.dataset.bh);if(el._h!==h){el._h=h;el.innerHTML=h}}
+ for(const el of document.querySelectorAll('[data-bh]')){if(SLD&&el.querySelector('.lsl'))continue;const h=bindHtml(el.dataset.bh);if(el._h!==h){el._h=h;el.innerHTML=h}}
  const sel=new Set(slip.legs.map(l=>l.key));
  for(const el of document.querySelectorAll('[data-ob]')){
   const k=el.dataset.ob,p=k.split('|'),gid=p[0],mkt=p[1],side=p.slice(2).join('|'),q=quote(getG(gid),mkt,side),i=el.firstElementChild,b=el.lastElementChild;
@@ -1426,11 +1551,16 @@ async function pollLines(force){
  }
  refresh();
 }
-const lastProps={},lastSum={};
+const lastProps={},lastSum={},lastWM={};
 async function pollDetail(force){
  if(!route.startsWith('g-')||document.hidden)return;const g=getG(route.slice(2));if(!g)return;
  const live=g.state==='in';
  if(g.sp!=='ufc'&&(force||!lastSum[g.gid]||Date.now()-lastSum[g.gid]>(live?15000:120000))){lastSum[g.gid]=Date.now();try{await loadSummary(g)}catch(e){}}
+ if((S.key||S.relay)&&g.sp!=='ufc'&&g.state!=='post'&&detTab==='lines'){
+  if(!PLID.get(g.gid)&&!lastLines[g.sp]){try{await loadLines(g.sp)}catch(e){}}
+  const every=(callsToday()>SOFT?3:1)*(live?90000:600000);
+  if(PLID.get(g.gid)&&(force||!lastWM[g.gid]||Date.now()-lastWM[g.gid]>every)){lastWM[g.gid]=Date.now();try{await loadWM(g)}catch(e){}}
+ }
  if((S.key||S.relay)&&PROPMK[g.sp]&&g.state!=='post'&&detTab==='props'){
   if(!PLID.get(g.gid)&&!lastLines[g.sp]){try{await loadLines(g.sp)}catch(e){}}
   const every=(callsToday()>SOFT?3:1)*(live?45000:240000);
@@ -1491,7 +1621,7 @@ async function slipImage(b){
   x.fillStyle='#9da3a8';x.font=`700 26px ${F}`;x.textAlign='right';x.fillText(fA(L.am),cx+cw-50,top+24);x.textAlign='left';
   x.fillStyle='#8b9096';x.font=`700 21px ${F}`;x.fillText(fit(x,v.sub.toUpperCase(),cw-180),cx+108,top+64);
   let yy=top+96;
-  if(barH(L)){const cur=legCur(L),ou=L.mkt==='pp'?propParse(L.side).ou:L.side,line=ou[0]==='m'?L.line-.5:L.line,over=ou==='o'||ou[0]==='m',max=Math.max(line*1.25,cur*1.06,1),bw=cw-180,bx=cx+108,pc=t=>clamp(t/max,0,1)*bw;
+  if(barH(L)){const cur=legCur(L),ou=ouOf(L),line=ou[0]==='m'?L.line-.5:L.line,over=ou==='o'||ou[0]==='m',max=Math.max(line*1.25,cur*1.06,1),bw=cw-180,bx=cx+108,pc=t=>clamp(t/max,0,1)*bw;
    const ok=r?r==='W':over?cur>line:cur<=line,col=r==='L'||(!r&&!over&&cur>line)?'#ff4f4f':ok?'#53d337':'#e6e8ea';
    yy+=10;x.fillStyle='#2a2d30';rr(x,bx,yy,bw,16,8);x.fill();x.fillStyle=col;rr(x,bx,yy,Math.max(16,pc(cur)),16,8);x.fill();x.fillStyle='#18191a';x.fillRect(bx+pc(line)-2,yy-2,4,20);
    x.fillStyle=col;x.font=`800 26px ${F}`;x.textAlign='center';x.fillText(String(cur),clamp(bx+pc(cur),bx+20,bx+bw-20),yy-22);x.fillStyle='#9da3a8';x.font=`600 22px ${F}`;x.fillText(String(line),clamp(bx+pc(line),bx+24,bx+bw-24),yy+42);x.textAlign='left';yy+=62}
@@ -1529,6 +1659,16 @@ async function shareBet(id){
 }
 /* ============ events ============ */
 function dialog(title,body,okTxt,fn){const m=$('#modal');m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p>${esc(body)}</p><div class="btns"><button data-act="mclose">Cancel</button><button class="go" data-act="mok">${esc(okTxt)}</button></div></div>`;m.hidden=false;m._ok=fn;m.querySelector('.go').focus()}
+function onSlide(r,end){
+ const lines=r.dataset.lines.split(',').map(Number),i=+r.value,v=lines[i],key=r.dataset.sl;SL.set(key,v);
+ r.style.setProperty('--p',(lines.length>1?i/(lines.length-1)*100:50)+'%');
+ const lab=document.querySelector(`[data-slv="${CSS.escape(key)}"]`);if(lab){const p=key.split('|'),g=getG(p[0]);lab.textContent=p[1]==='asp'&&g?g.h.ab+' '+fL(v):fmtN(v)}
+ const bx=document.querySelector(`[data-obs="${CSS.escape(key)}"]`);if(bx){const h=slBtns(key);if(bx._k!==h){bx._k=h;bx.innerHTML=h}}
+ SLD=!end;patch();
+}
+document.addEventListener('input',e=>{const r=e.target.closest&&e.target.closest('.lsl');if(r)onSlide(r,false)});
+document.addEventListener('change',e=>{const r=e.target.closest&&e.target.closest('.lsl');if(r)onSlide(r,true)});
+['pointerup','touchend','touchcancel'].forEach(t=>document.addEventListener(t,()=>{if(SLD){SLD=false;setTimeout(refresh,50)}},{passive:true}));
 document.addEventListener('click',e=>{
  const o=e.target.closest('[data-ob]');if(o&&!o.disabled){toggleSel(o.dataset.ob);return}
  const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act;
@@ -1552,6 +1692,7 @@ document.addEventListener('click',e=>{
  else if(act==='futtg'){const g=a.dataset.g;if(a.dataset.o==='1'){futOpen.delete(g);futOpen.add('x'+g)}else{futOpen.add(g);futOpen.delete('x'+g)}render()}
  else if(act==='futmore'){const g=a.dataset.g;futMore.has(g)?futMore.delete(g):futMore.add(g);render()}
  else if(act==='palt'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+a.dataset.k;const want=a.textContent.startsWith('Alt');want?propAlt.add(k):propAlt.delete(k);patch()}
+ else if(act==='ltg'){const k=a.dataset.k;slOpen.has(k)?slOpen.delete(k):slOpen.add(k);refresh();return}
  else if(act==='pcol'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+a.dataset.k;propCol.has(k)?propCol.delete(k):propCol.add(k);const sec=a.closest('.psec');if(sec)sec.toggleAttribute('data-c')}
  else if(act==='saverelay'){const v=($('#relayin').value||'').trim().replace(/\/$/,'');if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){toast('That doesn\'t look right','Use the https://….workers.dev address','loss');return}S.relay=v;plErr='';save();toast(v?'Relay saved':'Relay removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
  else if(act==='savekey'){const v=($('#keyin').value||'').trim();S.key=v;plErr='';save();toast(v?'Key saved':'Key removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
@@ -1584,7 +1725,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797309799';
+const APPV='1797310515';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
