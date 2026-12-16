@@ -265,6 +265,7 @@ body[data-route]:not([data-route=home]) .pills{display:none}
 .pigin{display:flex;align-items:center;gap:6px;background:#000;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;font-weight:700}.pigin input{flex:1;background:none;border:0;color:#fff;font:700 17px var(--sans);outline:none;min-width:0}
 .pigd .quick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}.pigd .quick button{flex:1;padding:8px 6px;border-radius:8px;background:var(--pan3);font-weight:700;font-size:13px}
 .pigd .btns button:disabled{opacity:.4}
+.adms{padding:6px 10px;border-radius:8px;background:#3a3d40;color:#fff;font-weight:800;font-size:12px;margin-right:6px;flex:none}
 .pigx{width:100%;margin-top:8px;padding:10px;color:var(--mute);font-weight:700}
 .pigbroke{background:#ff4f4f1f;border:1px solid #ff4f4f55;color:#ffb3b3;border-radius:10px;padding:12px;font-weight:600}
 /* feed */
@@ -756,7 +757,14 @@ function money_tot(st){let a=st.arch.st,b=st.arch.ret;for(const x of st.bets){a+
 if(S.adj==null||!isFinite(S.adj)){const[a,b]=money_tot(S);S.adj=r2(S.balance+a-b)}
 const pigSum=st=>r2((st.pig||[]).reduce((t,x)=>t+(+x.amt||0),0));
 const grantSum=st=>r2((st.grants||[]).reduce((t,x)=>t+(+x.amt||0),0));
-function regradePushed(){let ch=0;for(const b of S.bets){if((b.rg||0)>=1)continue;
+let IS_ADMIN=false;
+async function checkAdmin(){try{if(!S.sync||!crypto.subtle)return;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(S.sync)))].map(x=>x.toString(16).padStart(2,'0')).join('');const was=IS_ADMIN;IS_ADMIN=h==='a8b47ad26597514bc184d33e25821cc66b824f5e45a33de753f8432219274b4a';if(was!==IS_ADMIN&&route==='bets')render()}catch(e){}}
+function adminSettle(id,how){const b=S.bets.find(x=>x.id===id);if(!b)return;
+ b.legs.forEach(L=>{L.res=how==='won'?'W':how==='lost'?'L':'P'});
+ b.status=how;b.payout=how==='won'?r2(b.stake*b.legs.reduce((m,L)=>m*dec(L.am),1)):how==='push'?b.stake:0;b.sts=Date.now();b.rg=(b.rg||0)+5;b.manual=1;
+ recalc();save();pushNow();shownBal=null;paintBal();render();
+ toast(how==='won'?'Marked as won':how==='lost'?'Marked as lost':'Marked as push',how==='won'?'+'+money(b.payout-b.stake)+' profit':'',how==='won'?'win':'info')}
+function regradePushed(){let ch=0;for(const b of S.bets){if((b.rg||0)>=1||b.manual)continue;
   if((b.status==='push'||b.status==='won')&&b.sts&&Date.now()-b.sts<14*86400000&&b.legs.some(L=>L.mkt==='pp'&&L.res==='P')){b.legs.forEach(L=>{if(L.mkt==='pp'&&L.res==='P'){L.res=null;delete L.val}});b.status='open';delete b.payout;delete b.sts;b.rg=1;ch++}}
  if(ch){recalc();save()}return ch}
 function recalc(){const[a,b]=money_tot(S);S.balance=r2(S.adj+grantSum(S)-pigSum(S)-a+b)}
@@ -1554,7 +1562,7 @@ function legInner(b,L){
  return`<div class="bd"><div class="lt"><b>${esc(v.main)}</b><span class="lam">${fA(L.am)}</span></div><small class="cap">${esc(v.sub)}</small>${barH(L)}<div class="gl"><a href="#g-${esc(L.gid)}">${esc(L.mu)}</a>${g&&g.state!=='pre'&&g.sp!=='ufc'?`<span>${esc(g.a.ab)} ${g.a.score} – ${g.h.score} ${esc(g.h.ab)}</span>`:''}${g?`<span class="st" data-s="${clockTxt(g).s}">${esc(clockTxt(g).t)}</span>`:''}${live?chanceH(pLeg(L),p0(L)):''}</div></div>`;
 }
 function legRow(b,L,i){return`<div class="bl${i===b.legs.length-1?' last':''}"><span class="dot" data-b="ld|${b.id}|${i}"></span><div class="bdw" data-bh="lg|${b.id}|${i}"></div></div>`}
-function betKind(b){if(b.status!=='open')return b.status;return b.legs.some(L=>{if(L.res)return false;const g=getG(L.gid);return g&&g.state==='in'})?'live':'upcoming'}
+function betKind(b){if(b.status!=='open')return b.status;return b.legs.some(L=>{if(L.res)return false;const g=getG(L.gid);return(g&&(g.state==='in'||g.state==='post'))||(!g&&L.start&&Date.now()-L.start>3*3600000)})?'live':'upcoming'}
 const BTABS=[['live','Live'],['upcoming','Upcoming'],['all','All'],['finished','Finished'],['won','Won'],['cashed','Cashed']];
 function inTab(b,t){const k=betKind(b);if(t==='all')return true;if(t==='finished')return b.status!=='open';if(t==='won')return b.status==='won';if(t==='cashed')return b.status==='cashed';return k===t}
 function defaultBetTab(){if(S.bets.some(b=>betKind(b)==='live'))return'live';if(S.bets.some(b=>betKind(b)==='upcoming'))return'upcoming';return'all'}
@@ -1565,7 +1573,7 @@ function betCard(b){const D=b.legs.reduce((m,L)=>m*dec(L.am),1),pot=r2(b.stake*D
  const hit=b.legs.filter(L=>L.res==='W').length;
  const sum=multi?`<div class="bsum"><div><b>${hit}/${b.legs.length} hit</b> · ${esc(b.legs.map(L=>legView(L).main).join(' · '))}</div><span data-bh="bp|${b.id}"></span></div>`:'';
  const tg=multi?`<button class="showsel" data-act="tglbet" data-id="${b.id}" data-s="${open?'on':''}">${open?'Hide selections':'Show selections'} ${CHEV}</button>`:'';
- return`<div class="bet" data-st="${st}"><div class="bh">${sgp?'<span class="sgp">SGP</span>':''}<b>${multi?b.legs.length+'-leg '+(sgp?'same game parlay':'parlay'):'Straight'}</b><span class="od">${fA(decToAm(D))}</span><span class="chip" data-s="${st}">${st==='cashed'?'Cashed out':st==='open'?(kind==='live'?'Live':'Upcoming'):st}</span><button class="shr" data-act="sharebet" data-id="${b.id}" aria-label="Share this slip"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${sum}${tg}${open?b.legs.map((L,i)=>legRow(b,L,i)).join(''):''}${foot}</div>`}
+ return`<div class="bet" data-st="${st}"><div class="bh">${sgp?'<span class="sgp">SGP</span>':''}<b>${multi?b.legs.length+'-leg '+(sgp?'same game parlay':'parlay'):'Straight'}</b><span class="od">${fA(decToAm(D))}</span><span class="chip" data-s="${st}">${st==='cashed'?'Cashed out':st==='open'?(kind==='live'?'Live':'Upcoming'):st}</span>${IS_ADMIN?`<button class="adms" data-act="aset" data-id="${b.id}">Settle</button>`:''}<button class="shr" data-act="sharebet" data-id="${b.id}" aria-label="Share this slip"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>${sum}${tg}${open?b.legs.map((L,i)=>legRow(b,L,i)).join(''):''}${foot}</div>`}
 function vBets(){
  const all=S.bets.slice().sort((a,b)=>{const ao=a.status==='open',bo=b.status==='open';if(ao!==bo)return ao?-1:1;return ao?b.ts-a.ts:(b.sts||0)-(a.sts||0)});
  const list=all.filter(b=>inTab(b,betTab));
@@ -2014,6 +2022,9 @@ document.addEventListener('click',e=>{
  else if(act==='ptail_old'){const p=FEED.posts.find(x=>x.id===a.dataset.k);if(!p)return;let n=0,off=0;for(const L of p.bet.legs||[]){if(slip.legs.some(l=>l.key===L.key))continue;const before=slip.legs.length;const pp=L.key.split('|');const g=getG(pp[0]);if(!g){off++;continue}toggleSel(L.key);if(slip.legs.length>before)n++;else off++}
   toast(n?'Added '+n+' pick'+(n>1?'s':'')+' to your slip':'Those picks are closed',off&&n?off+' pick'+(off>1?'s are':' is')+' closed now':'',n?'info':'loss');return}
  else if(act==='gx'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+'|'+a.dataset.k;gxOpen.has(k)?gxOpen.delete(k):gxOpen.add(k);refresh();return}
+ else if(act==='aset'){const id=a.dataset.id,b=S.bets.find(x=>x.id===id);if(!b)return;const m=$('#modal');
+  m.innerHTML=`<div class="dlg" role="dialog" aria-modal="true" aria-label="Settle bet"><h3>Settle this slip</h3><p>Only you can see this. Sets the result for every leg and pays out like a normal bet.</p><div class="btns" style="flex-direction:column;gap:8px"><button class="go" data-act="asgo" data-id="${esc(id)}" data-k="won">Won · pays ${money(r2(b.stake*b.legs.reduce((q,L)=>q*dec(L.am),1)))}</button><button data-act="asgo" data-id="${esc(id)}" data-k="push">Push · refund ${money(b.stake)}</button><button data-act="asgo" data-id="${esc(id)}" data-k="lost">Lost</button><button data-act="mclose">Cancel</button></div></div>`;m.hidden=false;return}
+ else if(act==='asgo'){$('#modal').hidden=true;adminSettle(a.dataset.id,a.dataset.k);return}
  else if(act==='ltg'){const k=a.dataset.k;slOpen.has(k)?slOpen.delete(k):slOpen.add(k);refresh();return}
  else if(act==='pcol'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+a.dataset.k;propCol.has(k)?propCol.delete(k):propCol.add(k);const sec=a.closest('.psec');if(sec)sec.toggleAttribute('data-c')}
  else if(act==='saverelay'){const v=($('#relayin').value||'').trim().replace(/\/$/,'');if(v&&!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(v)){toast('That doesn\'t look right','Use the https://….workers.dev address','loss');return}S.relay=v;plErr='';save();toast(v?'Relay saved':'Relay removed',v?' Loading real lines…':'','info');pollLines(true).then(()=>render());render()}
@@ -2048,12 +2059,12 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797389089';
+const APPV='1797389236';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
 onRoute();renderSlip();paintAv();
-(async()=>{const wasNew=!S.sync;ensureSync();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}if(regradePushed()){shownBal=null;paintBal();render();try{await settleMissing()}catch(e){}}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
+(async()=>{const wasNew=!S.sync;ensureSync();checkAdmin();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}if(regradePushed()){shownBal=null;paintBal();render();try{await settleMissing()}catch(e){}}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
 setInterval(()=>{if(!document.hidden)pollEspn()},15000);
 setInterval(()=>pollLines(false),20000);
 setInterval(()=>pollDetail(false),10000);
