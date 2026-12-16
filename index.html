@@ -756,6 +756,9 @@ function money_tot(st){let a=st.arch.st,b=st.arch.ret;for(const x of st.bets){a+
 if(S.adj==null||!isFinite(S.adj)){const[a,b]=money_tot(S);S.adj=r2(S.balance+a-b)}
 const pigSum=st=>r2((st.pig||[]).reduce((t,x)=>t+(+x.amt||0),0));
 const grantSum=st=>r2((st.grants||[]).reduce((t,x)=>t+(+x.amt||0),0));
+function regradePushed(){let ch=0;for(const b of S.bets){if((b.rg||0)>=1)continue;
+  if((b.status==='push'||b.status==='won')&&b.sts&&Date.now()-b.sts<14*86400000&&b.legs.some(L=>L.mkt==='pp'&&L.res==='P')){b.legs.forEach(L=>{if(L.mkt==='pp'&&L.res==='P'){L.res=null;delete L.val}});b.status='open';delete b.payout;delete b.sts;b.rg=1;ch++}}
+ if(ch){recalc();save()}return ch}
 function recalc(){const[a,b]=money_tot(S);S.balance=r2(S.adj+grantSum(S)-pigSum(S)-a+b)}
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')};
 if(!Array.isArray(S.pig))S.pig=[];if(!Array.isArray(S.grants))S.grants=[];if(!Array.isArray(S.seenG))S.seenG=S.grants.map(x=>x.id);
@@ -780,6 +783,7 @@ async function pushNow(){const u=syncUrl();if(!u)return;if(pushing){pushAgain=tr
 function mergeAcct(a,b){
  const m=new Map();
  for(const x of [...a.bets,...b.bets]){const y=m.get(x.id);if(!y){m.set(x.id,x);continue}
+  if((x.rg||0)!==(y.rg||0)){if((x.rg||0)>(y.rg||0))m.set(x.id,x);continue}
   const xo=x.status==='open',yo=y.status==='open';
   if(yo&&!xo)m.set(x.id,x);else if(!yo&&!xo&&(x.sts||0)<(y.sts||0))m.set(x.id,x);
   else if(yo&&xo){const z=JSON.parse(JSON.stringify(y));z.legs.forEach((L,i)=>{if(!L.res&&x.legs[i]&&x.legs[i].res)L.res=x.legs[i].res});m.set(x.id,z)}}
@@ -1034,8 +1038,19 @@ function quote(g,mkt,side){
  return OFF;
 }
 function propParse(side){const i1=side.indexOf('~'),i2=side.lastIndexOf('~');return{key:side.slice(0,i1),pk:side.slice(i1+1,i2),ou:side.slice(i2+1)}}
+const FINSEEN=new Map();
+function boxFind(sm,pk,pname){
+ if(!sm)return null;let p=sm.box.get(pk);if(p)return p;
+ if(sm.alias&&sm.alias[pk])return sm.box.get(sm.alias[pk])||null;
+ if(!pname)return null;
+ const cl=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z ]/g,' ').trim().split(/\s+/).filter(Boolean);
+ const w=cl(pname);if(w.length<2)return null;const last=w[w.length-1],fi=w[0][0];
+ const hits=[...sm.box.entries()].filter(([k,v])=>{const z=cl(v.name);return z.length>1&&z[z.length-1]===last&&z[0][0]===fi});
+ if(hits.length===1){sm.alias=sm.alias||{};sm.alias[pk]=hits[0][0];return hits[0][1]}
+ return null;
+}
 function boxVal(g,key,pk){
- const sm=SUM.get(g.gid);if(!sm)return null;const p=sm.box.get(pk);if(!p)return null;const s=p.st,n=k=>+s[k]||0;
+ const sm=SUM.get(g.gid);if(!sm)return null;const p=sm.box.get(pk)||(sm.alias&&sm.box.get(sm.alias[pk]));if(!p)return null;const s=p.st,n=k=>+s[k]||0;
  const pts=n('points'),reb=n('rebounds'),ast=n('assists'),stl=n('steals'),blk=n('blocks');
  const rushTd=n('rushing.rushingTouchdowns'),recTd=n('receiving.receivingTouchdowns');
  switch(key){
@@ -1118,7 +1133,14 @@ function result(L){
   if(g.state!=='post')return null;
   if(!g.done)return'P';
   if(!sm||!sm.final)return null;
-  const p=sm.box.get(pk);if(!p||p.dnp)return'P';
+  const p=boxFind(sm,pk,L.pname);
+  if(!p){ // box score not posted yet, or the player isn't in it
+   if(!FINSEEN.has(g.gid))FINSEEN.set(g.gid,Date.now());
+   const waited=Date.now()-Math.max(FINSEEN.get(g.gid),L.start?L.start+4*3600000:0);
+   if(!sm.box.size)return waited>24*3600000?'P':null;
+   return waited>3*3600000?'P':null;
+  }
+  if(p.dnp)return'P';
   if(ou==='y')return yesState(g,key,pk,true)||'L';
   const v=boxVal(g,key,pk);if(ou[0]==='m')return v>=L.line?'W':'L';
   if(v===L.line)return'P';return(v>L.line)===(ou==='o')?'W':'L';
@@ -1185,7 +1207,7 @@ async function settleMissing(){
   try{const c=SP[L.sp],r=await getJSON(ESPN+c.espn+'/scoreboard?dates='+ymd(L.start)+(L.sp==='cfb'?'&groups=80&limit=300':''));
    for(const ev of r.events||[]){const list=L.sp==='ufc'?parseUfcEv(ev):[parseTeamEv(L.sp,ev)];for(const g of list)if(g&&!G.has(g.gid))OLD.set(g.gid,g)}}catch(e){}
  }
- for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt!=='pp')continue;const g=getG(L.gid);if(g&&g.state==='post'){const sm=SUM.get(g.gid);if(!sm||!sm.final){try{await loadSummary(g)}catch(e){}}}}
+ for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt!=='pp')continue;const g=getG(L.gid);if(g&&g.state==='post'){const sm=SUM.get(g.gid);if(!sm||!sm.final||((!sm.box.size||!boxFind(sm,propParse(L.side).pk,L.pname))&&Date.now()-sm.t>300000)){try{await loadSummary(g)}catch(e){}}}}
 }
 
 /* ============ slip ============ */
@@ -2026,12 +2048,12 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797313759';
+const APPV='1797389089';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
 onRoute();renderSlip();paintAv();
-(async()=>{const wasNew=!S.sync;ensureSync();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
+(async()=>{const wasNew=!S.sync;ensureSync();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}if(regradePushed()){shownBal=null;paintBal();render();try{await settleMissing()}catch(e){}}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
 setInterval(()=>{if(!document.hidden)pollEspn()},15000);
 setInterval(()=>pollLines(false),20000);
 setInterval(()=>pollDetail(false),10000);
