@@ -846,7 +846,7 @@ const LINES=new Map();      // gid -> {ml:{h,a},sp:{h:{pt,pr},a:{pt,pr}},tot:{pt
 const PLID=new Map();       // gid -> propline event id
 const PROPS=new Map();      // gid -> {t, list:[{name,team,mk:{key:{line,o,u,sus,y}}}]}
 const SUM=new Map();        // gid -> {t, box:Map(nrmName->{name,team,st}), plays:[], wp:[], final}
-const OLD=new Map();        // settle cache for games off the board
+const OLD=new Map(),MISSF=new Map();        // settle cache for games off the board
 function teamSide(x){const t=x.team||{};return{id:t.id,ab:t.abbreviation||t.shortDisplayName||'',name:t.displayName||t.name||'',loc:t.location||t.shortDisplayName||'',nick:t.name||t.shortDisplayName||'',color:'#'+(t.color||'333333'),logo:t.logo||'',score:x.score!=null&&x.score!==''?+x.score:0,rec:(x.records&&x.records[0]&&x.records[0].summary)||'',rank:x.curatedRank&&x.curatedRank.current&&x.curatedRank.current<=25?x.curatedRank.current:null,win:!!x.winner,ls:(x.linescores||[]).map(l=>+l.value||0)}}
 function parseTeamEv(sp,ev){
  const c=ev.competitions&&ev.competitions[0];if(!c)return null;const st=c.status||ev.status||{},ty=st.type||{};
@@ -1210,9 +1210,12 @@ function cashVal(b){
 }
 async function settleMissing(){
  const need=new Map();
- for(const b of S.bets)if(b.status==='open')for(const L of b.legs)if(!L.res&&L.mkt!=='fut'&&SP[L.sp]&&!G.has(L.gid)&&!OLD.has(L.gid)&&L.start&&Date.now()-L.start>3*3600000)need.set(L.sp+'|'+ymd(L.start),L);
- for(const[k,L]of need){
-  try{const c=SP[L.sp],r=await getJSON(ESPN+c.espn+'/scoreboard?dates='+ymd(L.start)+(L.sp==='cfb'?'&groups=80&limit=300':''));
+ // games that are off today's board: look them up by date. Keep re-checking any copy that isn't final yet
+ // (a game that dropped off the board mid-game was frozen as "in progress" and never updated).
+ for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt==='fut'||!SP[L.sp]||G.has(L.gid)||!L.start||Date.now()-L.start<2.5*3600000)continue;const o=OLD.get(L.gid);if(o&&o.state==='post')continue;
+  for(const d of [ymd(L.start),ymd(L.start+86400000)].filter((x,i,a)=>a.indexOf(x)===i)){const k=L.sp+'|'+d;if(Date.now()-(MISSF.get(k)||0)>(o?120000:0))need.set(k,{L,d})}}
+ for(const[k,{L,d}]of need){MISSF.set(k,Date.now());
+  try{const c=SP[L.sp],r=await getJSON(ESPN+c.espn+'/scoreboard?dates='+d+(L.sp==='cfb'?'&groups=80&limit=300':''));
    for(const ev of r.events||[]){const list=L.sp==='ufc'?parseUfcEv(ev):[parseTeamEv(L.sp,ev)];for(const g of list)if(g&&!G.has(g.gid))OLD.set(g.gid,g)}}catch(e){}
  }
  for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt!=='pp')continue;const g=getG(L.gid);if(g&&g.state==='post'){const sm=SUM.get(g.gid);if(!sm||!sm.final||((!sm.box.size||!boxFind(sm,propParse(L.side).pk,L.pname))&&Date.now()-sm.t>300000)){try{await loadSummary(g)}catch(e){}}}}
@@ -2059,7 +2062,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797390095';
+const APPV='1797812394';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
