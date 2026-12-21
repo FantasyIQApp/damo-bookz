@@ -767,6 +767,11 @@ function adminSettle(id,how){const b=S.bets.find(x=>x.id===id);if(!b)return;
 function regradePushed(){let ch=0;for(const b of S.bets){if((b.rg||0)>=1||b.manual)continue;
   if((b.status==='push'||b.status==='won')&&b.sts&&Date.now()-b.sts<14*86400000&&b.legs.some(L=>L.mkt==='pp'&&L.res==='P')){b.legs.forEach(L=>{if(L.mkt==='pp'&&L.res==='P'){L.res=null;delete L.val}});b.status='open';delete b.payout;delete b.sts;b.rg=1;ch++}}
  if(ch){recalc();save()}return ch}
+const INJ_T=Date.parse('2026-12-21T05:30:00Z');
+function regradeInj(){let ch=0;for(const b of S.bets){if(b.ij||b.manual||b.status!=='lost'||!b.sts||b.sts>INJ_T||INJ_T-b.sts>3*86400000)continue;b.ij=1;
+  const bad=b.legs.filter(L=>L.res==='L');if(!bad.length||bad.some(L=>L.mkt!=='pp'||!['nfl','cfb','nba'].includes(L.sp)))continue;
+  bad.forEach(L=>{L.res=null;delete L.val});b.status='open';delete b.payout;delete b.sts;b.rg=(b.rg||0)+2;ch++}
+ if(ch){recalc();save()}return ch}
 function recalc(){const[a,b]=money_tot(S);S.balance=r2(S.adj+grantSum(S)-pigSum(S)-a+b)}
 const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(x=>'abcdefghjkmnpqrstuvwxyz23456789'[x%31]).join('')};
 if(!Array.isArray(S.pig))S.pig=[];if(!Array.isArray(S.grants))S.grants=[];if(!Array.isArray(S.seenG))S.seenG=S.grants.map(x=>x.id);
@@ -909,9 +914,11 @@ async function loadSummary(g){
  const wpr=(s.winprobability||[]).filter(w=>isFinite(+w.homeWinPercentage));
  const wp=wpr.map(w=>+w.homeWinPercentage);
  const wpl=wpr.map(w=>{const p=pmap.get(String(w.playId));if(!p)return'';const per=p.period&&p.period.number,clk=p.clock&&p.clock.displayValue;return[(per?(per>4?'OT':(g.sp==='nba'?'Q':'Q')+per):''),clk||'',p.awayScore!=null&&p.homeScore!=null?`${g.a.ab} ${p.awayScore}-${p.homeScore} ${g.h.ab}`:''].filter(Boolean).join(' · ')});
+ let ap=null;if(g.sp==='nfl'||g.sp==='cfb'){ap=[];const src=[];if(s.drives){for(const d of (s.drives.previous||[]))for(const p of d.plays||[])src.push(p);if(s.drives.current)for(const p of s.drives.current.plays||[])src.push(p)}else if(Array.isArray(s.plays))src.push(...s.plays);
+  for(const p of src){const per=p.period&&p.period.number,c=String((p.clock&&p.clock.displayValue)||'').split(':');if(!per||!p.text)continue;const left=c.length===2?(+c[0]||0)+(+c[1]||0)/60:0;ap.push({e:Math.min(per,5)*15-left,t:String(p.text).toLowerCase()})}}
  const hd=s.header&&s.header.competitions&&s.header.competitions[0];
  const final=!!(hd&&hd.status&&hd.status.type&&hd.status.type.completed);
- SUM.set(g.gid,{t:Date.now(),box,plays,wp,wpl,final,firstScore,tds});
+ SUM.set(g.gid,{t:Date.now(),box,plays,wp,wpl,final,firstScore,tds,ap});
 }
 
 /* ============ PropLine ============ */
@@ -1089,6 +1096,19 @@ function yesState(g,key,pk,final){
  const need=key==='player_triple_double'?3:key==='player_double_double'?2:TDKEYS[key]||1;
  if(v>=need)return'W';return final?'L':null;
 }
+/* HOUSE RULE (Damo): if a player is on the field for less than half the game, a losing prop on him is voided
+   but still pays like a win, so the parlay keeps its full payout. NBA: under 24 minutes. Football: the stretch
+   from his first play (counted from kickoff if it's in the 1st quarter) to his last play covers under 30 game minutes. */
+function shortGame(g,p,pname){
+ if(!p)return false;
+ if(g.sp==='nba'){const m=+p.st.minutes;return isFinite(m)&&m>0&&m<24}
+ if(g.sp!=='nfl'&&g.sp!=='cfb')return false;
+ const sm=SUM.get(g.gid);if(!sm||!sm.ap||sm.ap.length<40)return false;
+ const w=String(pname||p.name).toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').trim().split(/\s+/);if(w.length<2)return false;
+ const last=w.slice(1).join(' '),full=w.join(' '),abbr=w[0][0]+'.'+last;
+ let f=null,l=null;for(const x of sm.ap)if(x.t.includes(abbr)||x.t.includes(full)){if(f==null)f=x.e;l=x.e}
+ if(f==null)return false;const start=f<15?0:f,end=l>=52?60:l;return end-start<30;
+}
 function playerOut(g,pk){const sm=SUM.get(g.gid);if(!sm)return false;const p=sm.box.get(pk);if(!p)return false;if(g.sp==='nba'&&(+p.st.fouls||0)>=6)return true;return false}
 function qProp(g,side){
  const{key,pk,ou}=propParse(side);const P=PROPS.get(g.gid);if(!P)return OFF;
@@ -1137,7 +1157,7 @@ function result(L){
  if(L.mkt==='fut'){const f=futFind(g,L.side);return f?futRes(f.o.res):null}
  if(L.mkt==='pp'){
   const{key,pk,ou}=propParse(L.side);const sm=SUM.get(g.gid);
-  if(g.state==='in'&&sm){if(ou==='y'){const ys=yesState(g,key,pk,false);if(ys==='W'||(ys==='L'&&(key==='player_1st_td'||key==='player_first_basket')))return ys}else{const v=boxVal(g,key,pk);if(v!=null){if(ou[0]==='m'){if(v>=L.line)return'W'}else if(v>L.line)return ou==='o'?'W':'L'}}}
+  if(g.state==='in'&&sm){if(ou==='y'){const ys=yesState(g,key,pk,false);if(ys==='W'||(ys==='L'&&(key==='player_1st_td'||key==='player_first_basket')))return ys}else{const v=boxVal(g,key,pk);if(v!=null){if(ou[0]==='m'){if(v>=L.line)return'W'}else if(v>L.line&&ou==='o')return'W'}}}
   if(g.state!=='post')return null;
   if(!g.done)return'P';
   if(!sm||!sm.final)return null;
@@ -1149,9 +1169,10 @@ function result(L){
    return waited>3*3600000?'P':null;
   }
   if(p.dnp)return'P';
-  if(ou==='y')return yesState(g,key,pk,true)||'L';
-  const v=boxVal(g,key,pk);if(ou[0]==='m')return v>=L.line?'W':'L';
-  if(v===L.line)return'P';return(v>L.line)===(ou==='o')?'W':'L';
+  let r;if(ou==='y')r=yesState(g,key,pk,true)||'L';
+  else{const v=boxVal(g,key,pk);if(ou[0]==='m')r=v>=L.line?'W':'L';else if(v===L.line)r='P';else r=(v>L.line)===(ou==='o')?'W':'L'}
+  if(r==='L'&&shortGame(g,p,L.pname))return'V';
+  return r;
  }
  if(g.state==='in'&&g.sp!=='ufc'){const sx=L.side.split('~');if(L.mkt==='tt'&&(sx[0]==='h'?g.h.score:g.a.score)>L.line)return sx[1]==='o'?'W':'L';if(L.mkt==='atot'&&g.h.score+g.a.score>L.line)return sx[0]==='o'?'W':'L';if(L.mkt==='tot'&&g.h.score+g.a.score>L.line)return L.side==='o'?'W':'L'}
  if(g.state!=='post')return null;if(!g.done)return'P';
@@ -1195,7 +1216,7 @@ function settle(quiet){
  let ch=false;
  for(const b of S.bets){
   if(b.status!=='open')continue;
-  for(const L of b.legs){if(L.res)continue;const r=result(L);if(r){L.res=r;try{const v=legCur(L);if(v!=null)L.val=v}catch(e){}ch=true}}
+  for(const L of b.legs){if(L.res)continue;const r=result(L);if(r){if(r==='V'){r='W';L.inj=1}L.res=r;try{const v=legCur(L);if(v!=null)L.val=v}catch(e){}ch=true}}
   const lost=b.legs.some(L=>L.res==='L'),done=b.legs.every(L=>L.res);
   if(lost){b.status='lost';b.payout=0;b.sts=Date.now();ch=true;if(!quiet)toast(b.legs.length>1?'Parlay lost':'Lost: '+b.legs[0].label,' −'+money(b.stake),'loss')}
   else if(done){const d=b.legs.reduce((m,L)=>m*(L.res==='W'?dec(L.am):1),1);b.payout=r2(b.stake*d);b.status=b.legs.every(L=>L.res==='P')?'push':'won';b.sts=Date.now();S.balance=r2(S.balance+b.payout);ch=true;
@@ -1533,7 +1554,8 @@ function wpH(g){
 function lsH(g){const n=Math.max(4,g.a.ls.length,g.h.ls.length);const row=t=>`<tr><td>${badge(t,1)} ${esc(t.ab)}</td>${[...Array(n)].map((_,i)=>`<td>${t.ls[i]!=null?t.ls[i]:'–'}</td>`).join('')}<td>${g.state==='pre'?'–':t.score}</td></tr>`;return`<table class="ls"><tr><th></th>${[...Array(n)].map((_,i)=>`<th>${i<4?i+1:'OT'}</th>`).join('')}<th>T</th></tr>${row(g.a)}${row(g.h)}</table>`}
 function feedH(g){const sm=SUM.get(g.gid);if(!sm)return'<li><span>Loading…</span></li>';if(!sm.plays.length)return'<li><span>No plays yet.</span></li>';return sm.plays.slice().reverse().map(p=>`<li${p.sc?' data-s="sc"':''}><time>${p.per?(p.per>4?'OT':'Q'+p.per):''} ${esc(p.clk||'')}</time><span>${esc(p.t||'')}</span>${p.sc&&p.hs!=null?`<em>${esc(g.a.ab)} ${esc(p.as)} – ${esc(p.hs)} ${esc(g.h.ab)}</em>`:''}</li>`).join('')}
 /* bets + account */
-function legView(L){
+function legView(L){const v=legView0(L);if(L.inj)v.sub+=' · Voided (left early) · still pays';return v}
+function legView0(L){
  if(L.mkt==='pp'){const{key,ou}=propParse(L.side);const lab=PM[key]||'Prop';
   if(key==='player_tds'){const n=ou[0]==='m'?+ou.slice(1):1;return{main:n===1?'Anytime TD':n+'+ TDs',sub:(L.pname||L.label.replace(/ (anytime TD|\d\+ TDs)$/,''))+' - Touchdowns'}}
   const name=L.pname||L.label.replace(/ (Over|Under) [\d.]+.*$/,'').replace(/ anytime TD$/,'').replace(/ \d+\+ .*$/,'');
@@ -2062,12 +2084,12 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797812394';
+const APPV='1797826790';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
 onRoute();renderSlip();paintAv();
-(async()=>{const wasNew=!S.sync;ensureSync();checkAdmin();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}if(regradePushed()){shownBal=null;paintBal();render();try{await settleMissing()}catch(e){}}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
+(async()=>{const wasNew=!S.sync;ensureSync();checkAdmin();if(!wasNew){await pullSync(true);shownBal=null;paintBal()}if(regradePushed()+regradeInj()){shownBal=null;paintBal();render();try{await settleMissing()}catch(e){}}await pushNow();checkInvite();if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}await pollEspn();await pollLines(true);pollDetail(true);pollBets()})();
 setInterval(()=>{if(!document.hidden)pollEspn()},15000);
 setInterval(()=>pollLines(false),20000);
 setInterval(()=>pollDetail(false),10000);
