@@ -1054,8 +1054,14 @@ function quote(g,mkt,side){
 }
 function propParse(side){const i1=side.indexOf('~'),i2=side.lastIndexOf('~');return{key:side.slice(0,i1),pk:side.slice(i1+1,i2),ou:side.slice(i2+1)}}
 const FINSEEN=new Map();
+function boxGet(sm,pk){
+ if(!sm)return null;let p=sm.box.get(pk)||(sm.alias&&sm.alias[pk]&&sm.box.get(sm.alias[pk]));if(p)return p;
+ const hits=[...sm.box.keys()].filter(k=>k.length>=4&&pk.startsWith(k)&&pk.length-k.length<=5);
+ if(hits.length===1){sm.alias=sm.alias||{};sm.alias[pk]=hits[0];return sm.box.get(hits[0])}
+ return null;
+}
 function boxFind(sm,pk,pname){
- if(!sm)return null;let p=sm.box.get(pk);if(p)return p;
+ if(!sm)return null;let p=boxGet(sm,pk);if(p)return p;pname=String(pname||'').replace(/\s*\([^)]*\)\s*$/,'');
  if(sm.alias&&sm.alias[pk])return sm.box.get(sm.alias[pk])||null;
  if(!pname)return null;
  const cl=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z ]/g,' ').trim().split(/\s+/).filter(Boolean);
@@ -1065,7 +1071,7 @@ function boxFind(sm,pk,pname){
  return null;
 }
 function boxVal(g,key,pk){
- const sm=SUM.get(g.gid);if(!sm)return null;const p=sm.box.get(pk)||(sm.alias&&sm.box.get(sm.alias[pk]));if(!p)return null;const s=p.st,n=k=>+s[k]||0;
+ const sm=SUM.get(g.gid);if(!sm)return null;const p=boxGet(sm,pk);if(!p)return null;const s=p.st,n=k=>+s[k]||0;
  const pts=n('points'),reb=n('rebounds'),ast=n('assists'),stl=n('steals'),blk=n('blocks');
  const rushTd=n('rushing.rushingTouchdowns'),recTd=n('receiving.receivingTouchdowns');
  switch(key){
@@ -1088,7 +1094,7 @@ const ORDERKEYS={player_1st_td:1,player_last_td:1,player_first_basket:1};
 function scorerIs(text,pk){const t=nrm(text||'');return !!pk&&t.startsWith(pk)}
 /* settle state of a yes-type prop: 'W','L' or null (undecided) */
 function yesState(g,key,pk,final){
- const sm=SUM.get(g.gid);if(!sm)return null;
+ const sm=SUM.get(g.gid);if(!sm)return null;{const bp=boxGet(sm,pk);if(bp)pk=nrm(bp.name)}
  if(key==='player_first_basket'){if(!sm.firstScore)return final?'L':null;return scorerIs(sm.firstScore,pk)?'W':'L'}
  if(key==='player_1st_td'){if(!sm.tds.length)return final?'L':null;return scorerIs(sm.tds[0],pk)?'W':'L'}
  if(key==='player_last_td'){if(!final)return null;if(!sm.tds.length)return'L';return scorerIs(sm.tds[sm.tds.length-1],pk)?'W':'L'}
@@ -1104,12 +1110,12 @@ function shortGame(g,p,pname){
  if(g.sp==='nba'){const m=+p.st.minutes;return isFinite(m)&&m>0&&m<24}
  if(g.sp!=='nfl'&&g.sp!=='cfb')return false;
  const sm=SUM.get(g.gid);if(!sm||!sm.ap||sm.ap.length<40)return false;
- const w=String(pname||p.name).toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').trim().split(/\s+/);if(w.length<2)return false;
+ const w=String(p.name||pname).toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').trim().split(/\s+/);if(w.length<2)return false;
  const last=w.slice(1).join(' '),full=w.join(' '),abbr=w[0][0]+'.'+last;
  let f=null,l=null;for(const x of sm.ap)if(x.t.includes(abbr)||x.t.includes(full)){if(f==null)f=x.e;l=x.e}
  if(f==null)return false;const start=f<15?0:f,end=l>=52?60:l;return end-start<30;
 }
-function playerOut(g,pk){const sm=SUM.get(g.gid);if(!sm)return false;const p=sm.box.get(pk);if(!p)return false;if(g.sp==='nba'&&(+p.st.fouls||0)>=6)return true;return false}
+function playerOut(g,pk){const sm=SUM.get(g.gid);if(!sm)return false;const p=boxGet(sm,pk);if(!p)return false;if(g.sp==='nba'&&(+p.st.fouls||0)>=6)return true;return false}
 function qProp(g,side){
  const{key,pk,ou}=propParse(side);const P=PROPS.get(g.gid);if(!P)return OFF;
  const pl=P.list.find(x=>nrm(x.name)===pk);if(!pl)return OFF;
@@ -2084,7 +2090,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797827325';
+const APPV='1797828587';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
