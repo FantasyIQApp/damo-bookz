@@ -1216,7 +1216,7 @@ function settle(quiet){
  let ch=false;
  for(const b of S.bets){
   if(b.status!=='open')continue;
-  for(const L of b.legs){if(L.res)continue;const r=result(L);if(r){if(r==='V'){r='W';L.inj=1}L.res=r;try{const v=legCur(L);if(v!=null)L.val=v}catch(e){}ch=true}}
+  for(const L of b.legs){if(L.res)continue;let r=result(L);if(r){if(r==='V'){r='W';L.inj=1}L.res=r;try{const v=legCur(L);if(v!=null)L.val=v}catch(e){}ch=true}}
   const lost=b.legs.some(L=>L.res==='L'),done=b.legs.every(L=>L.res);
   if(lost){b.status='lost';b.payout=0;b.sts=Date.now();ch=true;if(!quiet)toast(b.legs.length>1?'Parlay lost':'Lost: '+b.legs[0].label,' −'+money(b.stake),'loss')}
   else if(done){const d=b.legs.reduce((m,L)=>m*(L.res==='W'?dec(L.am):1),1);b.payout=r2(b.stake*d);b.status=b.legs.every(L=>L.res==='P')?'push':'won';b.sts=Date.now();S.balance=r2(S.balance+b.payout);ch=true;
@@ -2084,7 +2084,7 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797826790';
+const APPV='1797827325';
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
