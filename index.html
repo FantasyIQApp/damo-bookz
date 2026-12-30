@@ -91,6 +91,7 @@ body[data-route]:not([data-route=home]) .pills{display:none}
 .pills a[data-s=on]::after{content:'';position:absolute;left:-4px;right:-4px;bottom:0;height:3px;border-radius:3px;background:var(--g)}
 .pills a i{font-style:normal;font-size:11px;font-weight:700;background:var(--red);color:#fff;border-radius:9px;padding:0 6px}
 .pills a i:empty{display:none}
+@media(min-width:1024px){.pills{margin-right:0;padding-right:0}}
 @media(min-width:1280px){.pills{display:none}}
 </style>
 <div class="sbar" aria-hidden="true"></div>
@@ -178,6 +179,7 @@ body[data-route]:not([data-route=home]) .pills{display:none}
 @media(max-width:1023px){.dock[data-s=slip] .balp{display:none}.dock[data-s=slip] .fab{flex:1;margin:0}}
 .balp .coin{width:32px;height:32px;font-size:15px;border-radius:50%;background:#000;color:var(--g);display:grid;place-items:center;font-weight:800;font-size:16px}
 .balp b[data-s=up]{animation:pulse .9s}
+@media(max-width:1279px){.dock .pigp,.dock .balp{transition:transform .22s,opacity .22s,visibility .22s}body[data-dk=hide] .dock .pigp,body[data-dk=hide] .dock .balp{transform:translateY(56px);opacity:0;visibility:hidden;pointer-events:none}}
 .fab{display:none}
 @media(max-width:1023px){
   .slip{position:fixed;left:0;right:0;bottom:0;top:auto;margin:0 auto;width:min(560px,100%);z-index:60;border-radius:16px 16px 0 0;max-height:86vh;transform:translateY(105%);transition:transform .25s;box-shadow:0 -10px 40px #000}
@@ -264,7 +266,7 @@ body[data-route]:not([data-route=home]) .pills{display:none}
 .pign{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 14px}.pign div{background:var(--pan3);border-radius:10px;padding:10px 12px}.pign small{display:block;color:var(--mute);font-size:12px;font-weight:700}.pign b{font-size:19px}
 .pigin{display:flex;align-items:center;gap:6px;background:#000;border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;font-weight:700}.pigin input{flex:1;background:none;border:0;color:#fff;font:700 17px var(--sans);outline:none;min-width:0}
 .pigd .quick{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}.pigd .quick button{flex:1;padding:8px 6px;border-radius:8px;background:var(--pan3);font-weight:700;font-size:13px}
-.pigd .btns button:disabled{opacity:.4}
+.pigd button:disabled{opacity:.35}.pigtabs button{flex:1}
 .adms{padding:6px 10px;border-radius:8px;background:#3a3d40;color:#fff;font-weight:800;font-size:12px;margin-right:6px;flex:none}
 .pigx{width:100%;margin-top:8px;padding:10px;color:var(--mute);font-weight:700}
 .pigbroke{background:#ff4f4f1f;border:1px solid #ff4f4f55;color:#ffb3b3;border-radius:10px;padding:12px;font-weight:600}
@@ -777,7 +779,7 @@ const rid=n=>{const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].m
 if(!Array.isArray(S.pig))S.pig=[];if(!Array.isArray(S.grants))S.grants=[];if(!Array.isArray(S.seenG))S.seenG=S.grants.map(x=>x.id);
 if(!S.uid)S.uid=rid(10);
 try{const u=new URL(location.href);const k=u.searchParams.get('key'),rl=u.searchParams.get('relay');if(k&&/^[a-z0-9]{16,64}$/i.test(k)){S.key=k;u.searchParams.delete('key')}if(rl&&/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(rl)){S.relay=rl.replace(/\/$/,'');u.searchParams.delete('relay')}const sc=u.searchParams.get('sync');if(sc&&/^[a-z0-9]{20,40}$/.test(sc)){S.sync=sc}const ad=u.searchParams.get('add');if(ad&&/^[a-z0-9]{6,16}$/.test(ad)){pendingAdd=ad;u.searchParams.delete('add');history.replaceState(null,'',u.pathname+u.search+location.hash)}if(k||rl)history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}
-function trim(){const st=S.bets.filter(b=>b.status!=='open');if(st.length<=220)return;st.sort((a,b)=>(a.sts||0)-(b.sts||0));const drop=st.slice(0,st.length-200),ids=new Set(drop.map(b=>b.id));for(const b of drop){S.arch.n++;S.arch.st+=b.stake;S.arch.ret+=b.payout||0;if(b.status==='won')S.arch.w++;if(b.status==='lost')S.arch.l++;S.arch.big=Math.max(S.arch.big,(b.payout||0)-b.stake)}S.bets=S.bets.filter(b=>!ids.has(b.id))}
+function trim(){const st=S.bets.filter(b=>b.status!=='open');if(st.length<=220)return;st.sort((a,b)=>(a.sts||0)-(b.sts||0));const drop=st.slice(0,st.length-200),ids=new Set(drop.map(b=>b.id));S.arch.ids=(S.arch.ids||[]).concat(drop.map(b=>b.id)).slice(-1500);for(const b of drop){S.arch.n++;S.arch.st+=b.stake;S.arch.ret+=b.payout||0;if(b.status==='won')S.arch.w++;if(b.status==='lost')S.arch.l++;S.arch.big=Math.max(S.arch.big,(b.payout||0)-b.stake)}S.bets=S.bets.filter(b=>!ids.has(b.id))}
 function save(local){if(!local)S.upd=Date.now();trim();recalc();try{localStorage.setItem(LSK,JSON.stringify(S))}catch(e){}if(!local)queuePush()}
 /* ---- account sync (shared balance across devices) ---- */
 let pushT=null,pushing=false,pushAgain=false,syncErr='',lastPull=0;
@@ -793,6 +795,8 @@ function pubStats(){const s=stats(),now=Date.now(),w0=weekStart(now),w1=weekStar
 function shareable(x){const o=JSON.parse(JSON.stringify(x));delete o.key;delete o.relay;delete o.calls;delete o.set;delete o.seenG;if(x===S){try{o.pub=pubStats()}catch(e){}}return o}
 function queuePush(){if(!syncUrl())return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)}
 async function pushNow(){const u=syncUrl();if(!u)return;if(pushing){pushAgain=true;return}pushing=true;try{const r=await fetch(u,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(shareable(S))});syncErr=r.ok?'':'Sync failed ('+r.status+')';if(r.ok){try{const j=await r.json();if(Array.isArray(j.grants))takeGrants(j.grants);if(j.nameTaken){toast('That name is taken','Pick a different username','loss');S.name=j.name||'';S.nameAt=Date.now();save(true);if(route==='friends'||route==='account')render()}}catch(e){}}}catch(e){syncErr='Sync offline — will retry'}pushing=false;if(pushAgain){pushAgain=false;pushNow()}}
+/* only the parts of an account that matter, in a fixed order, so two equal copies never keep re-saving each other */
+function essence(x){return JSON.stringify([(x.bets||[]).map(b=>[b.id,b.status,b.payout||0,b.rg||0,b.legs.map(L=>L.res||0).join('')].join()).sort(),x.adj,x.arch?x.arch.n:0,(x.pig||[]).map(p=>p.id).sort(),(x.grants||[]).map(g=>g.id).sort(),x.name||'',x.uid||'',x.pfpAt||0,x.brk||0])}
 function mergeAcct(a,b){
  const m=new Map();
  for(const x of [...a.bets,...b.bets]){const y=m.get(x.id);if(!y){m.set(x.id,x);continue}
@@ -803,7 +807,7 @@ function mergeAcct(a,b){
  const out=Object.assign({},a);
  out.bets=[...m.values()].sort((p,q)=>q.ts-p.ts);
  const later=(b.rat||0)>(a.rat||0)?b:a;out.adj=later.adj;out.rat=later.rat||0;out.resets=Math.max(a.resets||0,b.resets||0);
- out.arch=(b.arch&&b.arch.n>(a.arch?a.arch.n:0))?b.arch:a.arch;
+ out.arch=(b.arch&&b.arch.n>(a.arch?a.arch.n:0))?b.arch:a.arch;if(out.arch&&out.arch.ids&&out.arch.ids.length){const gone=new Set(out.arch.ids);out.bets=out.bets.filter(x=>!gone.has(x.id))}
  const un=(p,q)=>{const mm=new Map();for(const x of [...(p||[]),...(q||[])])if(x&&x.id&&!mm.has(x.id))mm.set(x.id,x);return[...mm.values()]};out.pig=un(a.pig,b.pig);out.grants=un(a.grants,b.grants);out.uid=b.uid||a.uid;if((b.nameAt||0)>(a.nameAt||0)||(!a.name&&b.name)){out.name=b.name||'';out.nameAt=b.nameAt||0}
  out.brk=a.brk||b.brk||null;if((b.pfpAt||0)>(a.pfpAt||0)){out.pfp=okPfp(b.pfp)?b.pfp:'';out.pfpAt=b.pfpAt}out.upd=Math.max(a.upd||0,b.upd||0);
  return out;
@@ -817,11 +821,11 @@ async function pullSync(force){
  const u=syncUrl();if(!u)return false;if(!force&&Date.now()-lastPull<15000)return false;lastPull=Date.now();
  try{const r=await fetch(u,{cache:'no-store'});if(r.status===404){syncErr='';pushNow();return false}if(!r.ok){syncErr='Sync failed ('+r.status+')';return false}
   const remote=await r.json();if(!remote||!Array.isArray(remote.bets))return false;
-  const before=JSON.stringify(shareable(S));const merged=mergeAcct(S,remote);
+  const before=essence(S);const merged=mergeAcct(S,remote);
   for(const k of ['bets','adj','rat','resets','arch','brk','upd','pfp','pfpAt','pig','name','nameAt','uid'])S[k]=merged[k];takeGrants(merged.grants);paintAv();
   save(true);syncErr='';
-  if(JSON.stringify(shareable(S))!==JSON.stringify(shareable(Object.assign(fresh(),remote,{key:'',relay:'',calls:S.calls,set:S.set}))))queuePush();
-  return before!==JSON.stringify(shareable(S));
+  if(essence(S)!==essence(remote))queuePush();
+  return before!==essence(S);
  }catch(e){syncErr='Sync offline — will retry';return false}
 }
 function ensureSync(){if(S.sync)return;S.sync=newCode();try{const u=new URL(location.href);u.searchParams.set('sync',S.sync);history.replaceState(null,'',u.pathname+u.search+location.hash)}catch(e){}}
@@ -836,7 +840,7 @@ async function plGet(path,params){
  if(!S.key&&!S.relay)throw new Error('nokey');
  if(callsToday()>=DAILY)throw new Error('limit');
  const u=new URL((S.relay?S.relay+'/v1/sports/':PL)+path);for(const[k,v]of Object.entries(params||{}))u.searchParams.set(k,v);if(!S.relay)u.searchParams.set('apiKey',S.key);
- S.calls.n++;save();
+ S.calls.n++;save(true);
  if(S.relay&&S.key)u.searchParams.set('plk',S.key);
  let r;try{r=await fetch(u.toString(),{cache:'no-store'})}catch(e){plErr=S.relay?'Can\'t reach your lines relay. Check the relay address in Account → Settings.':'PropLine blocks direct browser requests. Add your lines relay address in Account → Settings.';throw e}
  if(r.status===401||r.status===403){plErr='Your PropLine key was rejected. Check it in Account → Settings.';throw new Error('auth')}
@@ -871,7 +875,7 @@ function parseUfcEv(ev){
  }
  return out;
 }
-const RANGE={};
+const RANGE={},TRIED={};
 async function loadEspn(sp){
  const c=SP[sp],base=ESPN+c.espn+'/scoreboard',urls=[base+c.qs],D=86400000,now=Date.now();
  const res=await Promise.all(urls.map(u=>getJSON(u).catch(()=>null)));
@@ -1235,17 +1239,40 @@ function cashVal(b){
  for(const L of b.legs){if(L.res==='W'){v*=dec(L.am);continue}if(L.res==='P')continue;if(L.res==='L')return null;const g=getG(L.gid);if(!g)return null;const q=quote(g,L.mkt,L.side);if(q.sus)return{sus:true};const p=pLeg(L);if(p==null)return null;v*=dec(L.am)*p}
  v=Math.floor(v*.94*100)/100;return v>=.01?{v}:null;
 }
-async function settleMissing(){
+async function settleMissing(bets){
+ bets=bets||S.bets;
  const need=new Map();
  // games that are off today's board: look them up by date. Keep re-checking any copy that isn't final yet
  // (a game that dropped off the board mid-game was frozen as "in progress" and never updated).
- for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt==='fut'||!SP[L.sp]||G.has(L.gid)||!L.start||Date.now()-L.start<2.5*3600000)continue;const o=OLD.get(L.gid);if(o&&o.state==='post')continue;
+ for(const b of bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt==='fut'||!SP[L.sp]||G.has(L.gid)||!L.start||Date.now()-L.start<2.5*3600000)continue;const o=OLD.get(L.gid);if(o&&o.state==='post')continue;
   for(const d of [ymd(L.start),ymd(L.start+86400000)].filter((x,i,a)=>a.indexOf(x)===i)){const k=L.sp+'|'+d;if(Date.now()-(MISSF.get(k)||0)>(o?120000:0))need.set(k,{L,d})}}
  for(const[k,{L,d}]of need){MISSF.set(k,Date.now());
   try{const c=SP[L.sp],r=await getJSON(ESPN+c.espn+'/scoreboard?dates='+d+(L.sp==='cfb'?'&groups=80&limit=300':''));
    for(const ev of r.events||[]){const list=L.sp==='ufc'?parseUfcEv(ev):[parseTeamEv(L.sp,ev)];for(const g of list)if(g&&!G.has(g.gid))OLD.set(g.gid,g)}}catch(e){}
  }
- for(const b of S.bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt!=='pp')continue;const g=getG(L.gid);if(g&&g.state==='post'){const sm=SUM.get(g.gid);if(!sm||!sm.final||((!sm.box.size||!boxFind(sm,propParse(L.side).pk,L.pname))&&Date.now()-sm.t>300000)){try{await loadSummary(g)}catch(e){}}}}
+ for(const b of bets)if(b.status==='open')for(const L of b.legs){if(L.res||L.mkt!=='pp')continue;const g=getG(L.gid);if(g&&g.state==='post'){const sm=SUM.get(g.gid);if(!sm||!sm.final||((!sm.box.size||!boxFind(sm,propParse(L.side).pk,L.pname))&&Date.now()-sm.t>300000)){try{await loadSummary(g)}catch(e){}}}}
+}
+
+/* OWNER ONLY: while Damo's app is open it grades every player's finished bets with the same rules and real ESPN
+   results, so standings stay current even if a friend never opens the app, and a made-up win gets corrected. */
+let gradeT=0,gradeBusy=false;
+function gradeCopy(b){
+ const c={legs:b.legs.map(L=>Object.assign({},L,{res:null}))},inj=[];let late=false;
+ for(let i=0;i<c.legs.length;i++){const L=c.legs[i],g=getG(L.gid);let r=null;try{r=result(L)}catch(e){}
+  if(g&&g.sp!=='fut'&&b.seen&&g.start&&b.seen-g.start>8*3600000)late=true;
+  if(r==='P'&&L.mkt==='pp'&&b.status!=='open')return null; // not sure enough to overrule someone's result
+  if(r==='V'){r='W';inj.push(i)}L.res=r}
+ if(late)return{late:1,res:c.legs.map(()=>'P'),inj:[]};
+ return c.legs.some(L=>L.res==='L')||c.legs.every(L=>L.res)?{res:c.legs.map(L=>L.res),inj}:null;
+}
+async function gradeOthers(force){
+ if(!IS_ADMIN||gradeBusy||!S.relay||document.hidden||(!force&&Date.now()-gradeT<600000))return;gradeT=Date.now();gradeBusy=true;
+ const post=(p,o)=>fetch(S.relay+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({admin:S.sync},o))});
+ try{const r=await post('/admin/queue',{});if(r.ok){const q=((await r.json()).bets)||[];
+   if(q.length){await settleMissing(q.map(b=>({status:'open',legs:b.legs.map(L=>Object.assign({},L,{res:null}))})));
+    const items=[];for(const b of q){const v=gradeCopy(b);if(v)items.push(Object.assign({uid:b.uid,id:b.id},v))}
+    if(items.length)await post('/admin/verdict',{items})}}}catch(e){}
+ gradeBusy=false;
 }
 
 /* ============ slip ============ */
@@ -1387,7 +1414,7 @@ function vSport(sp){
  if(L.length)h+=`<h2 class="sec"><span class="livedot"></span>Live</h2>${lines(sp,L)}`;
  if(U.length){const by=[];for(const g of U){const k=dayLabel(g.start);let grp=by.find(x=>x[0]===k);if(!grp)by.push(grp=[k,[]]);grp[1].push(g)}for(const[k,gs]of by)h+=`<h2 class="sec">${esc(k)}</h2>${lines(sp,gs)}`}
  if(F.length)h+=`<h2 class="sec">Final</h2>${finals(F.slice(0,12))}`;
- if(!L.length&&!U.length&&!F.length)h+=`<div class="empty"><b>No ${SP[sp].name} games on the board</b>New games show up as soon as ESPN lists them.</div>`;
+ if(!L.length&&!U.length&&!F.length)h+=!TRIED[sp]?`<div class="empty"><b>${espnErr?'Can\'t load games right now':'Loading games…'}</b>${espnErr?'Trying again in a few seconds.':''}</div>`:`<div class="empty"><b>No ${SP[sp].name} games on the board</b>New games show up as soon as ESPN lists them.</div>`;
  return h+note();
 }
 function vFutures(){return''}
@@ -1768,14 +1795,18 @@ async function checkInvite(){
  dialog('Add '+who+' as a friend?','You\'ll see each other\'s balance, piggy bank, profit and bets, and compete on the weekly leaderboard.','Add friend',()=>addFriend(uid));
 }
 /* ============ piggy bank ============ */
-function pigSheet(){
+let pigDir=1;
+function pigSheet(dir){
  const m=$('#modal'),pg=pigSum(S),broke=S.balance<1&&pg<1;
+ if(dir)pigDir=dir;if(pigDir<0&&pg<.01)pigDir=1;if(pigDir>0&&S.balance<.01&&pg>=.01)pigDir=-1;
+ const put=pigDir>0,max=Math.max(0,put?S.balance:pg);
  m.innerHTML=`<div class="dlg pigd" role="dialog" aria-modal="true" aria-label="Piggy bank"><div class="pigt"><span class="pigi">${PIGI}</span><div><h3>Piggy bank</h3><p>Money in here can't be bet. Move it back whenever you want.</p></div></div>
  <div class="pign"><div><small>Piggy bank</small><b>${money(pg)}</b></div><div><small>Play money</small><b>${money(S.balance)}</b></div></div>
- ${broke?`<div class="pigbroke">You're out of play money. Only Damo can reload accounts, so ask him.</div>`:`<label class="pigin"><span>$</span><input id="pigamt" inputmode="decimal" placeholder="Amount" aria-label="Amount"></label>
- <div class="quick">${[100,500,1000,5000].map(v=>`<button data-act="pigq" data-v="${v}">${money0(v)}</button>`).join('')}<button data-act="pigq" data-v="all">All</button></div>
- <div class="btns"><button data-act="pigout"${pg<.01?' disabled':''}>Take out</button><button class="go" data-act="pigin"${S.balance<.01?' disabled':''}>Put in</button></div>`}
- <button class="pigx" data-act="mclose">Close</button></div>`;
+ ${broke?`<div class="pigbroke">You're out of play money. Only Damo can reload accounts, so ask him.</div>`:`<div class="utabs pigtabs"><button data-act="pigdir" data-v="1" data-s="${put?'on':''}">Put in</button><button data-act="pigdir" data-v="-1" data-s="${put?'':'on'}"${pg<.01?' disabled':''}>Take out</button></div>
+ <label class="pigin"><span>$</span><input id="pigamt" inputmode="decimal" autocomplete="off" placeholder="${money(max).slice(1)} available" aria-label="${put?'Amount to put in':'Amount to take out'}"></label>
+ <div class="quick">${[100,500,1000,5000].map(v=>`<button data-act="pigq" data-v="${v}"${v>max+.001?' disabled':''}>${money0(v)}</button>`).join('')}<button data-act="pigq" data-v="all">All</button></div>
+ <div class="btns"><button data-act="mclose">Close</button><button class="go" data-act="piggo">${put?'Put in piggy bank':'Take out to play'}</button></div>`}
+ ${broke?'<button class="pigx" data-act="mclose">Close</button>':''}</div>`;
  m.hidden=false;fitAll();
 }
 function pigMove(dir){
@@ -1826,6 +1857,8 @@ function fitRows(){for(const r of document.querySelectorAll('.utabs,.dtabs,.btab
 function fitAll(){fitRows();for(const el of document.querySelectorAll(FIT_SEL)){if(!el.clientWidth)continue;if(el._fs&&el._ft===el.textContent&&el._fw===el.clientWidth)continue;el.style.fontSize='';let fs=parseFloat(getComputedStyle(el).fontSize),n=0;while(el.scrollWidth>el.clientWidth+1&&fs>11&&n<30){fs*=.93;el.style.fontSize=fs+'px';n++}el._fs=1;el._ft=el.textContent;el._fw=el.clientWidth}}
 addEventListener('resize',()=>{for(const el of document.querySelectorAll(FIT_SEL))el._fs=0;for(const r of document.querySelectorAll('.utabs,.dtabs,.btabs,.pills'))r._fw=0;fitAll()});
 document.addEventListener('scroll',e=>{const h=e.target;if(!h.classList||!h.classList.contains('hero'))return;const d=h.nextElementSibling;if(!d||!d.classList.contains('hdots'))return;const i=Math.round(h.scrollLeft/Math.max(1,h.clientWidth));[...d.children].forEach((x,j)=>x.dataset.s=j===i?'on':'')},true);
+/* the balance pill gets out of the way of the odds while you scroll down, and comes back when you scroll up */
+{let ly=0;window.addEventListener('scroll',()=>{const y=Math.max(0,window.scrollY),mx=document.documentElement.scrollHeight-innerHeight;if(y>mx)return;if(y<24){delete document.body.dataset.dk;ly=y;return}if(Math.abs(y-ly)<8)return;if(y>ly)document.body.dataset.dk='hide';else delete document.body.dataset.dk;ly=y},{passive:true})}
 function patch(){
  for(const el of document.querySelectorAll('[data-b]')){const v=bindVal(el.dataset.b);if(typeof v==='string'){if(el.textContent!==v)el.textContent=v}else{if(v.t!==undefined&&el.textContent!==v.t)el.textContent=v.t;if(v.s!==undefined&&el.dataset.s!==v.s)el.dataset.s=v.s;if(v.d!==undefined)el.disabled=!!v.d}}
  for(const el of document.querySelectorAll('[data-bh]')){if(SLD&&el.querySelector('.lsl'))continue;if(SCRUB&&el.querySelector('.chw[data-on="1"]'))continue;const h=bindHtml(el.dataset.bh);if(el._h!==h){el._h=h;el.innerHTML=h}}
@@ -1844,7 +1877,7 @@ function patch(){
 }
 function sigOf(){
  if(SPORTS.includes(route)&&sportTab==='fut'){const f=FUT.get(route);return route+'fut'+(f?f.t:0)+[...futOpen].join()+[...futMore].join()+(S.key||S.relay?1:0)}
- if(route==='home'||route==='live'||SPORTS.includes(route)){let s=route+sportTab+(S.key||S.relay?1:0)+plErr+espnErr;for(const g of G.values())if(route==='home'||route==='live'||g.sp===route)s+='|'+g.gid+g.state[0];return s}
+ if(route==='home'||route==='live'||SPORTS.includes(route)){let s=route+sportTab+(S.key||S.relay?1:0)+plErr+espnErr+Object.keys(TRIED).length;for(const g of G.values())if(route==='home'||route==='live'||g.sp===route)s+='|'+g.gid+g.state[0];return s}
  if(route.startsWith('g-')){const g=getG(route.slice(2));return route+detTab+propFil+(g?g.state:'')+(S.key||S.relay?1:0)+plErr}
  if(route==='futures'){const f=FUT.get(futSp);return route+futSp+(f?f.t:0)+[...futOpen].join()+[...futMore].join()+(S.key||S.relay?1:0)}
  if(route==='bets')return route+betTab+S.bets.map(b=>b.id+b.status+betKind(b)[0]+(betOpen[b.id]?1:0)).join(',');
@@ -1863,12 +1896,12 @@ function render(){
 }
 function refresh(){if(settle(false))paintBal();if(sigOf()!==lastSig)render();else{patch();fitAll()}patchSlip();
  const b=slip.legs.length;slip.legs=slip.legs.filter(l=>{const g=getG(l.gid);return g&&g.state!=='post'});if(slip.legs.length!==b){slip.mode=slip.legs.length>1&&parlayOK()?'parlay':'single';renderSlip()}}
-function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';let keepFut=false;if(h==='futures'){sportTab='fut';keepFut=true;h='nfl';history.replaceState(null,'','#nfl')}const ok=['home','live','bets','account','friends',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h)||/^f-[a-z0-9]{6,16}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='';if(SPORTS.includes(nr)&&!keepFut)sportTab='games';if(nr==='bets')betTab=defaultBetTab()}route=nr;slip.open=false;renderSlip();render();window.scrollTo(0,0);if(SPORTS.includes(route)&&sportTab==='fut'&&(S.key||S.relay)&&(!FUT.get(route)||Date.now()-FUT.get(route).t>600000))loadFutures(route).then(render).catch(()=>{});if(route.startsWith('g-'))pollDetail(true);if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}}
+function onRoute(){let h=(location.hash||'').slice(1);if(!h)h='home';let keepFut=false;if(h==='futures'){sportTab='fut';keepFut=true;h='nfl';history.replaceState(null,'','#nfl')}const ok=['home','live','bets','account','friends',...SPORTS].includes(h)||/^g-(nfl|cfb|nba|ufc)-\d{1,14}$/.test(h)||/^f-[a-z0-9]{6,16}$/.test(h);const nr=ok?h:'home';if(nr!==route){detTab='lines';propFil='';if(SPORTS.includes(nr)&&!keepFut)sportTab='games';if(nr==='bets')betTab=defaultBetTab()}route=nr;slip.open=false;delete document.body.dataset.dk;renderSlip();render();window.scrollTo(0,0);if(SPORTS.includes(route)&&sportTab==='fut'&&(S.key||S.relay)&&(!FUT.get(route)||Date.now()-FUT.get(route).t>600000))loadFutures(route).then(render).catch(()=>{});if(route.startsWith('g-'))pollDetail(true);if(route==='friends'||route.startsWith('f-')){loadFriends(true);loadFeed(true)}}
 
 /* ============ scheduler ============ */
 let busy=false;
 async function pollEspn(){
- try{await Promise.all(SPORTS.map(sp=>loadEspn(sp).catch(e=>{})));espnErr=G.size?'':'Couldn\'t reach ESPN for scores. Retrying…'}catch(e){espnErr='Couldn\'t reach ESPN for scores. Retrying…'}
+ try{await Promise.all(SPORTS.map(sp=>loadEspn(sp).then(()=>{TRIED[sp]=1},()=>{})));espnErr=G.size?'':'Couldn\'t reach ESPN for scores. Retrying…'}catch(e){espnErr='Couldn\'t reach ESPN for scores. Retrying…'}
  refresh();
 }
 async function pollLines(force){
@@ -1906,7 +1939,7 @@ async function pollBets(){
  for(const id of ids){const g=getG(id);if(!g||g.state==='pre')continue;if(lastSum[id]&&Date.now()-lastSum[id]<30000)continue;lastSum[id]=Date.now();try{await loadSummary(g)}catch(e){}}
  if(route==='bets'&&(S.key||S.relay))for(const id of ids){const g=getG(id);if(!g||g.state!=='in')continue;if(lastProps[id]&&Date.now()-lastProps[id]<90000)continue;lastProps[id]=Date.now();try{if(!PLID.get(id))await loadLines(g.sp);await loadProps(g)}catch(e){}}
  {const fs=new Set();for(const b of S.bets)if(b.status==='open')for(const L of b.legs)if(L.mkt==='fut'&&!L.res)fs.add(L.gid.split('-')[1]);for(const sp of fs){const f=FUT.get(sp);if(!f||Date.now()-f.t>1800000){try{await loadFutures(sp)}catch(e){}}}}
- await settleMissing();refresh();
+ await settleMissing();refresh();gradeOthers(false);
 }
 
 /* ============ share a slip as an image ============ */
@@ -2036,10 +2069,10 @@ document.addEventListener('click',e=>{
  else if(act==='futtg'){const g=a.dataset.g;if(a.dataset.o==='1'){futOpen.delete(g);futOpen.add('x'+g)}else{futOpen.add(g);futOpen.delete('x'+g)}render()}
  else if(act==='futmore'){const g=a.dataset.g;futMore.has(g)?futMore.delete(g):futMore.add(g);render()}
  else if(act==='palt'){const g=route.startsWith('g-')?route.slice(2):'';const k=g+a.dataset.k;const want=a.textContent.startsWith('Alt');want?propAlt.add(k):propAlt.delete(k);patch()}
- else if(act==='pig'){pigSheet();return}
- else if(act==='pigin'){pigMove(1);return}
- else if(act==='pigout'){pigMove(-1);return}
- else if(act==='pigq'){const el=$('#pigamt');if(el)el.value=a.dataset.v==='all'?String(Math.floor(Math.max(S.balance,0)*100)/100):a.dataset.v;return}
+ else if(act==='pig'){pigSheet(1);return}
+ else if(act==='pigdir'){const o=$('#pigamt'),v=o?o.value:'';pigSheet(+a.dataset.v);const n=$('#pigamt');if(n)n.value=v;return}
+ else if(act==='piggo'){pigMove(pigDir);return}
+ else if(act==='pigq'){const el=$('#pigamt');if(el)el.value=a.dataset.v==='all'?String(Math.floor(Math.max(pigDir>0?S.balance:pigSum(S),0)*100+1e-6)/100):a.dataset.v;return}
  else if(act==='savename'){const v=($('#namein').value||'').replace(/[^\w .'-]/g,'').trim().slice(0,20);if(v.length<2){toast('Name too short','Use at least 2 letters','loss');return}S.name=v;S.nameAt=Date.now();save();pushNow();toast('Saved','Your name is '+v,'info');render();return}
  else if(act==='addfr'){const k=a.dataset.k;addFriend(k).then(()=>{FRS={q:'',res:null,err:'',busy:false};render()});return}
  else if(act==='invite'){const u=inviteUrl();if(navigator.share)navigator.share({title:'Damo Bookz',text:'Join my Damo Bookz circle. Weekly play-money competition.',url:u}).catch(()=>{});else{navigator.clipboard&&navigator.clipboard.writeText(u);toast('Invite link copied','Send it to a friend','info')}return}
@@ -2090,8 +2123,8 @@ function paintAv(){const a=$('#navav');if(!a)return;if(S.pfp){a.style.background
 function loadPfp(file){if(!file||!/^image\//.test(file.type))return;const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,z,z);S.pfp=c.toDataURL('image/jpeg',.82);S.pfpAt=Date.now();save();paintAv();render();toast('Profile picture updated','','info')};im.src=fr.result};fr.readAsDataURL(file)}
 document.addEventListener('change',e=>{if(e.target.id==='pfpin'&&e.target.files&&e.target.files[0])loadPfp(e.target.files[0])});
 /* ============ auto update ============ */
-const APPV='1797828587';
-async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
+const APPV='1798655707';
+async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APPV){if(slip.legs.length||slip.open||!$('#modal').hidden)return;const k='dbz-upd-'+j.v;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');const u=new URL(location.href);u.searchParams.set('v',j.v);location.replace(u.pathname+u.search+location.hash)}}catch(e){}}
 checkUpdate();setInterval(()=>{if(!document.hidden)checkUpdate()},300000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ============ boot ============ */
 onRoute();renderSlip();paintAv();
